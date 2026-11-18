@@ -4,6 +4,7 @@
 # the demo database is an ephemeral SQLite file that is re-seeded on every start.
 set -e
 
+export SECRET_KEY="${SECRET_KEY:-$(python -c 'import secrets; print(secrets.token_hex(32))')}"
 export PUBLIC_BASE_URL="${PUBLIC_BASE_URL:-$RENDER_EXTERNAL_URL}"
 export ALLOWED_HOSTS="${ALLOWED_HOSTS:-$RENDER_EXTERNAL_HOSTNAME}"
 export TRUST_PROXY=1
