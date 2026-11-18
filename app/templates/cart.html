@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="section--tight">
+  <div class="container">
+    <h1 class="h-display h-2 mb-lg">{{ t("Your Cart") }}</h1>
+
+    {% if welcome_eligible %}
+      <div class="welcome-offer-banner">
+        <strong>{{ t("10% OFF YOUR FIRST ORDER") }}</strong>
+        <span>{{ t("Applied automatically at checkout — no code needed.") }}</span>
+      </div>
+    {% else %}
+      {% include "partials/coupon_promo.html" %}
+    {% endif %}
+
+    {% if items %}
+      <div class="cart-grid">
+        <div style="display: flex; flex-direction: column; gap: var(--space-md);" data-cart-rows>
+          {% for item in items %}
+            <div class="cart-row" data-cart-row data-product-id="{{ item.product.id }}">
+              <a href="{{ url_for('products.product_detail', slug=item.product.slug) }}" class="cart-row__image">
+                {% if item.product.display_image %}
+                  <img src="{{ url_for('static', filename='images/' ~ item.product.display_image) }}" alt="{{ item.product.name }}"
+                       data-onerror="hide-show-next-flex">
+                {% endif %}
+                <span style="{{ '' if item.product.display_image else 'display:flex;' }}">N</span>
+              </a>
+
+              <div class="cart-row__main">
+                <div class="cart-row__details">
+                  <div class="product-card__category">{{ item.product.category.name }}</div>
+                  <h3 class="product-card__name" style="margin:0;">
+                    <a href="{{ url_for('products.product_detail', slug=item.product.slug) }}">{{ item.product.name }}</a>
+                  </h3>
+                  <div class="product-card__meta">{{ item.product.size }} &middot; {{ currency_symbol }} {{ "{:,.0f}".format(item.product.price) }} {{ t("each") }}</div>
+                </div>
+              </div>
+
+              <form action="{{ url_for('cart.update_cart') }}" method="POST" class="cart-row__controls js-cart-update">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="product_id" value="{{ item.product.id }}">
+                <div class="qty-stepper qty-stepper--sm" data-qty-wrapper>
+                  <button type="button" data-qty-dec aria-label="Decrease quantity">&minus;</button>
+                  <input data-qty-input type="number" name="quantity" value="{{ item.quantity }}" min="1" max="99" aria-label="Quantity">
+                  <button type="button" data-qty-inc aria-label="Increase quantity">+</button>
+                </div>
+                <button type="submit" class="btn btn--outline btn--sm">{{ t("Update") }}</button>
+              </form>
+
+              <div class="cart-row__subtotal" data-row-subtotal>
+                {{ currency_symbol }} {{ "{:,.0f}".format(item.subtotal) }}
+              </div>
+
+              <form action="{{ url_for('cart.remove_from_cart') }}" method="POST" class="js-cart-remove">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="product_id" value="{{ item.product.id }}">
+                <button type="submit" class="cart-row__remove" aria-label="Remove {{ item.product.name }} from cart">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/><path d="M10 11v6M14 11v6"/></svg>
+                </button>
+              </form>
+            </div>
+          {% endfor %}
+        </div>
+
+        <aside class="cart-summary">
+          <div class="card">
+            <h2 class="h-display h-3 mb-sm">{{ t("Order Summary") }}</h2>
+            <div class="flex-between mb-sm" style="font-size: var(--fs-sm); color: var(--color-text-muted-on-ivory);">
+              <span>{{ t("Subtotal") }}</span>
+              <span data-cart-summary-subtotal>{{ currency_symbol }} {{ "{:,.0f}".format(subtotal) }}</span>
+            </div>
+            <div class="flex-between mb-sm" style="font-size: var(--fs-sm); color: var(--color-text-muted-on-ivory);">
+              <span>{{ t("Delivery") }}</span>
+              <span data-cart-summary-delivery>{{ t("FREE") if free_delivery_unlocked else currency_symbol ~ " " ~ "{:,.0f}".format(delivery_fee) }}</span>
+            </div>
+            <p
+              data-cart-free-delivery-note
+              class="free-delivery-note"
+              style="font-size: var(--fs-xs); margin: -0.3rem 0 0.6rem; color: {{ 'var(--color-success)' if free_delivery_unlocked else 'var(--color-text-muted-on-ivory)' }};"
+              {{ 'hidden' if not items }}
+            >
+              {% if free_delivery_unlocked %}
+                {{ t("FREE DELIVERY unlocked") }}
+              {% else %}
+                {{ t("Add") }} {{ currency_symbol }} {{ "{:,.0f}".format(free_delivery_remaining) }} {{ t("more to unlock FREE DELIVERY") }}
+              {% endif %}
+            </p>
+            <div class="flex-between" style="border-top: var(--border-hairline); padding-top: var(--space-sm); margin-bottom: var(--space-md);">
+              <strong>{{ t("Total") }}</strong>
+              <strong class="h-display h-3" style="margin:0;" data-cart-summary-total>{{ currency_symbol }} {{ "{:,.0f}".format(total) }}</strong>
+            </div>
+            <p style="font-size: var(--fs-xs); color: var(--color-text-muted-on-ivory); margin-bottom: var(--space-md);">
+              {{ t("Cash on Delivery") }} &middot; {{ t("Pakistan-Wide Delivery") }}. {{ t("Discounts and coupons are applied at checkout.") }}
+            </p>
+            <a href="{{ url_for('checkout.checkout') }}" class="btn btn--primary btn--block">{{ t("Proceed to Checkout") }}</a>
+            <a href="{{ url_for('products.shop') }}" class="btn btn--outline btn--block mt-sm">{{ t("Continue Shopping") }}</a>
+          </div>
+
+          {% include "partials/trust_strip.html" %}
+
+          <a
+            href="https://wa.me/{{ whatsapp_number }}?text={{ 'Hi NOOZAIB FRAGRANCES, I have a question about my cart.' | urlencode }}"
+            target="_blank" rel="noopener noreferrer"
+            class="btn btn--whatsapp btn--block mt-md"
+          >
+            {{ t("Need Help? Chat on WhatsApp") }}
+          </a>
+        </aside>
+      </div>
+    {% else %}
+      <div class="empty-state empty-state--cart">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true" class="empty-state__icon"><path d="M3 6h2l2.4 12.2a2 2 0 0 0 2 1.8h8.2a2 2 0 0 0 2-1.6L21 9H6"/><circle cx="10" cy="21" r="1"/><circle cx="17" cy="21" r="1"/></svg>
+        <p class="h-display h-3" style="margin-bottom: 0.3rem;">{{ t("Your cart is empty") }}</p>
+        <p style="color: var(--color-text-muted-on-ivory); margin-bottom: var(--space-lg);">{{ t("Find a fragrance worth remembering.") }}</p>
+        <a href="{{ url_for('products.shop') }}" class="btn btn--primary">{{ t("Continue Shopping") }}</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

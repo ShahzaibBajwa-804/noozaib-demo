@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="section--tight">
+  <div class="container">
+    <div class="card auth-card">
+      <h1 class="h-display h-3 text-center mb-lg">{{ t("Create Account") }}</h1>
+      <form method="POST" action="{{ url_for('account.register') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-group">
+          <label class="form-label" for="username">{{ t("Username") }}</label>
+          <input class="form-control" type="text" id="username" name="username" required value="{{ form.get('username', '') }}">
+        </div>
+
+        <div class="form-row form-row--2">
+          <div class="form-group">
+            <label class="form-label" for="phone">{{ t("Phone / SIM Number") }} <span class="form-required">*</span></label>
+            <input class="form-control" type="tel" id="phone" name="phone" placeholder="03001234567" required value="{{ form.get('phone', '') }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="whatsapp_number">{{ t("WhatsApp Number") }} <span class="form-required">*</span></label>
+            <input class="form-control" type="tel" id="whatsapp_number" name="whatsapp_number" placeholder="03001234567" required value="{{ form.get('whatsapp_number', '') }}">
+          </div>
+        </div>
+        <label class="form-checkbox-inline">
+          <input type="checkbox" id="same-as-phone" data-same-as-phone data-source="phone" data-target="whatsapp_number">
+          {{ t("My WhatsApp number is the same as my phone number") }}
+        </label>
+
+        <div class="form-group">
+          <label class="form-label" for="email">{{ t("Email") }} <span class="form-optional">{{ t("(optional)") }}</span></label>
+          <input class="form-control" type="email" id="email" name="email" placeholder="you@example.com" value="{{ form.get('email', '') }}">
+        </div>
+
+        <div class="form-row form-row--2">
+          <div class="form-group">
+            <label class="form-label" for="password">{{ t("Password") }}</label>
+            <input class="form-control" type="password" id="password" name="password" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="confirm_password">{{ t("Confirm Password") }}</label>
+            <input class="form-control" type="password" id="confirm_password" name="confirm_password" required>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn--primary btn--block">{{ t("Create Account") }}</button>
+      </form>
+      <p class="text-center mt-lg" style="font-size: var(--fs-sm);">
+        {{ t("Already have an account?") }} <a href="{{ url_for('account.login') }}" style="color: var(--color-gold); text-decoration: underline;">{{ t("Log in") }}</a>
+      </p>
+    </div>
+  </div>
+</section>
+{% endblock %}

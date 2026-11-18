@@ -1,0 +1,57 @@
+{% extends "admin/base.html" %}
+
+{% block admin_content %}
+<h1 class="h-display h-2 mb-lg">Reviews ({{ reviews|length }})</h1>
+
+<div class="card">
+{% if reviews %}
+<div style="overflow-x: auto;">
+  <table class="admin-table">
+    <thead>
+      <tr>
+        <th>Product</th>
+        <th>Customer</th>
+        <th>Rating</th>
+        <th>Comment</th>
+        <th>Date</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for review in reviews %}
+      <tr>
+        <td>{{ review.product.name }}</td>
+        <td>{{ review.customer_name }}</td>
+        <td><span class="rating-stars" aria-hidden="true">{{ "\u2605" * review.rating }}{{ "\u2606" * (5 - review.rating) }}</span></td>
+        <td style="max-width: 260px;">{{ review.comment or "" }}</td>
+        <td>{{ review.created_at.strftime("%d %b %Y") }}</td>
+        <td>
+          {% if review.is_approved %}<span class="badge badge--gold">Visible</span>{% else %}<span class="badge badge--muted">Hidden</span>{% endif %}
+        </td>
+        <td>
+          <div class="admin-actions">
+            <form action="{{ url_for('admin.toggle_review_approved', review_id=review.id) }}" method="POST">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn--outline btn--sm">{{ "Hide" if review.is_approved else "Show" }}</button>
+            </form>
+            <form action="{{ url_for('admin.delete_review', review_id=review.id) }}" method="POST"
+                  data-confirm="Delete this review?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn--sm" style="background:none; color: var(--color-error);">Delete</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+  <div class="admin-empty-state">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="m12 17.3-6.2 3.3 1.2-6.9L2 8.9l6.9-1L12 1.7l3.1 6.2 6.9 1-5 4.8 1.2 6.9Z"/></svg>
+    <p>No reviews submitted yet.</p>
+  </div>
+{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="section--tight">
+  <div class="container">
+    <span class="eyebrow">{{ t("Category") }}</span>
+    <h1 class="h-display h-2">{% if active_gender %}{{ t(active_gender) }} · {% endif %}{{ category.name }}</h1>
+    {% if category.display_description %}
+      <p class="lede mb-lg"{% if category.description_is_urdu %} dir="rtl" lang="ur"{% endif %}>{{ category.display_description }}</p>
+    {% endif %}
+
+    <div class="filter-bar">
+      <div class="filter-bar__pills" role="group" aria-label="{{ t('Gender') }}">
+        <a href="{{ url_for('products.category_detail', slug=category.slug) }}" class="badge {{ 'badge--gold' if not active_gender else 'badge--outline' }}">{{ t("All") }}</a>
+        <a href="{{ url_for('products.category_detail', slug=category.slug, gender='Men') }}" class="badge {{ 'badge--gold' if active_gender == 'Men' else 'badge--outline' }}">{{ t("Men") }}</a>
+        {% if category.slug not in womens_disallowed_category_slugs %}
+          <a href="{{ url_for('products.category_detail', slug=category.slug, gender='Women') }}" class="badge {{ 'badge--gold' if active_gender == 'Women' else 'badge--outline' }}">{{ t("Women") }}</a>
+        {% endif %}
+      </div>
+      <div class="filter-bar__pills">
+        <a href="{{ url_for('products.shop', gender=active_gender) }}" class="badge badge--outline">{{ t("All") }}</a>
+        {% for c in categories %}
+          <a href="{{ url_for('products.category_detail', slug=c.slug, gender=active_gender) }}"
+             class="badge {{ 'badge--gold' if c.id == category.id else 'badge--outline' }}">
+            {{ c.name }}
+          </a>
+        {% endfor %}
+      </div>
+    </div>
+
+    <form class="filter-bar" method="GET" action="{{ url_for('products.category_detail', slug=category.slug) }}" style="border-top:none; padding-top:0;">
+      {% if active_gender %}<input type="hidden" name="gender" value="{{ active_gender }}">{% endif %}
+      <div class="filter-bar__controls">
+        <input type="number" name="price_min" class="form-control" placeholder="{{ t('Min PKR') }}" style="width: 6.5rem;" value="{{ price_min|int if price_min is not none else '' }}" min="0">
+        <input type="number" name="price_max" class="form-control" placeholder="{{ t('Max PKR') }}" style="width: 6.5rem;" value="{{ price_max|int if price_max is not none else '' }}" min="0">
+        <label class="flex" style="gap: 0.4rem; align-items: center; font-size: var(--fs-sm);">
+          <input type="checkbox" name="in_stock" value="1" {{ "checked" if in_stock_only }}> {{ t("In Stock Only") }}
+        </label>
+        <select name="sort" class="form-control">
+          {% for key, (order, label) in sort_options.items() %}
+            <option value="{{ key }}" {{ "selected" if key == sort_key }}>{{ t(label) }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn--outline btn--sm">{{ t("Apply") }}</button>
+      </div>
+    </form>
+
+    <p class="filter-bar__count mb-lg">{{ pagination.total }} {{ t("fragrances") if pagination.total != 1 else t("fragrance") }} {{ t("in") }} {{ category.name }}</p>
+
+    {% if products %}
+      <div class="product-grid">
+        {% for product in products %}
+          {% include "partials/product_card.html" %}
+        {% endfor %}
+      </div>
+
+      {% if pagination.pages > 1 %}
+        <div class="flex" style="gap: 0.5rem; justify-content: center; margin-top: var(--space-xl);">
+          {% if pagination.has_prev %}
+            <a class="btn btn--outline btn--sm" href="{{ url_for('products.category_detail', slug=category.slug, page=pagination.prev_num, gender=active_gender, sort=sort_key) }}">{{ t("Previous") }}</a>
+          {% endif %}
+          <span style="align-self: center; font-size: var(--fs-sm);">{{ t("Page") }} {{ pagination.page }} {{ t("of") }} {{ pagination.pages }}</span>
+          {% if pagination.has_next %}
+            <a class="btn btn--outline btn--sm" href="{{ url_for('products.category_detail', slug=category.slug, page=pagination.next_num, gender=active_gender, sort=sort_key) }}">{{ t("Next") }}</a>
+          {% endif %}
+        </div>
+      {% endif %}
+    {% else %}
+      <div class="empty-state">
+        <p>{{ t("No fragrances found in") }} {{ category.name }}.</p>
+        <a href="{{ url_for('products.shop') }}" class="btn btn--primary mt-lg">{{ t("Browse All Fragrances") }}</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

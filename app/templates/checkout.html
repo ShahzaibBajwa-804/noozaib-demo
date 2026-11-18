@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="section--tight">
+  <div class="container">
+    <h1 class="h-display h-2 mb-lg">{{ t("Checkout") }}</h1>
+
+    {% set trust_strip_compact = true %}
+    {% include "partials/trust_strip.html" %}
+
+    <div style="display: grid; gap: var(--space-xl); grid-template-columns: 1fr;" class="checkout-grid">
+      <form method="POST" action="{{ url_for('checkout.checkout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if discount_kind == "welcome" %}<input type="hidden" name="welcome_shown" value="1">{% endif %}
+        <div class="form-group">
+          <label class="form-label" for="customer_name">{{ t("Full Name") }}</label>
+          <input class="form-control" type="text" id="customer_name" name="customer_name" value="{{ form.get('customer_name', '') }}" required>
+        </div>
+
+        <div class="form-row form-row--2">
+          <div class="form-group">
+            <label class="form-label" for="phone">{{ t("Phone / SIM Number") }} <span class="form-required">*</span></label>
+            <input class="form-control" type="tel" id="phone" name="phone" placeholder="03001234567" value="{{ form.get('phone', '') }}" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="whatsapp_number">{{ t("WhatsApp Number") }} <span class="form-required">*</span></label>
+            <input class="form-control" type="tel" id="whatsapp_number" name="whatsapp_number" placeholder="03001234567" value="{{ form.get('whatsapp_number', '') }}" required>
+          </div>
+        </div>
+        <label class="form-checkbox-inline">
+          <input type="checkbox" id="same-as-phone" data-same-as-phone data-source="phone" data-target="whatsapp_number" {{ 'checked' if form.get('whatsapp_number') and form.get('whatsapp_number') == form.get('phone') }}>
+          {{ t("My WhatsApp number is the same as my phone number") }}
+        </label>
+        <p class="form-hint">{{ t("We confirm every order over WhatsApp — please make sure this number is correct.") }}</p>
+
+        <div class="form-group">
+          <label class="form-label" for="email">{{ t("Email") }} <span class="form-optional">{{ t("(optional)") }}</span></label>
+          <input class="form-control" type="email" id="email" name="email" placeholder="you@example.com" value="{{ form.get('email', '') }}">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="address">{{ t("Delivery Address") }}</label>
+          <input class="form-control" type="text" id="address" name="address" value="{{ form.get('address', '') }}" required>
+        </div>
+
+        <div class="form-row form-row--2">
+          <div class="form-group">
+            <label class="form-label" for="city">{{ t("City") }}</label>
+            <input class="form-control" type="text" id="city" name="city" value="{{ form.get('city', '') }}" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="postal_code">{{ t("Postal Code (optional)") }}</label>
+            <input class="form-control" type="text" id="postal_code" name="postal_code" value="{{ form.get('postal_code', '') }}">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="notes">{{ t("Order Notes (optional)") }}</label>
+          <textarea class="form-control" id="notes" name="notes" rows="3">{{ form.get('notes', '') }}</textarea>
+        </div>
+
+        <div class="card" style="background: var(--color-ivory-dim); margin-bottom: var(--space-md);">
+          <strong>{{ t("Payment Method:") }}</strong> {{ t("Cash on Delivery") }} — {{ t("pay when your order arrives.") }}
+        </div>
+
+        <button type="submit" class="btn btn--primary btn--block">{{ t("Place Order") }}</button>
+      </form>
+
+      <aside>
+        <h2 class="h-display h-3">{{ t("Order Summary") }}</h2>
+        <div style="display: flex; flex-direction: column; gap: var(--space-sm); margin-bottom: var(--space-md);">
+          {% for item in items %}
+            <div class="flex-between" style="font-size: var(--fs-sm);">
+              <span>{{ item.product.name }} &times; {{ item.quantity }}</span>
+              <span>{{ currency_symbol }} {{ "{:,.0f}".format(item.subtotal) }}</span>
+            </div>
+          {% endfor %}
+        </div>
+
+        {% if discount_kind == "coupon" %}
+          <form action="{{ url_for('checkout.remove_coupon') }}" method="POST" class="flex-between" style="border-top: var(--border-hairline); padding-top: var(--space-sm); margin-bottom: 0.4rem;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <span style="font-size: var(--fs-sm);">{{ t("Coupon:") }} <strong>{{ coupon.code }}</strong></span>
+            <button type="submit" class="btn btn--sm" style="background:none; color: var(--color-error);">{{ t("Remove") }}</button>
+          </form>
+        {% else %}
+          <div id="checkout-discount-banner" style="{{ '' if discount_kind == 'welcome' else 'display:none;' }}">
+            <div class="welcome-offer-banner">
+              <strong>{{ t("10% OFF YOUR FIRST ORDER") }}</strong>
+              <span>{{ t("Have a coupon instead? Enter it below — it will be used in place of the welcome offer.") }}</span>
+            </div>
+          </div>
+          {% if discount_kind != "welcome" %}
+            {% include "partials/coupon_promo.html" %}
+          {% endif %}
+          <form action="{{ url_for('checkout.apply_coupon') }}" method="POST" class="flex" style="gap: 0.5rem; border-top: var(--border-hairline); padding-top: var(--space-sm); margin-bottom: 0.4rem;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="text" name="coupon_code" class="form-control" placeholder="{{ t('Coupon code') }}" style="flex: 1;">
+            <button type="submit" class="btn btn--outline btn--sm">{{ t("Apply") }}</button>
+          </form>
+        {% endif %}
+
+        <div class="flex-between" style="font-size: var(--fs-sm); margin-bottom: 0.3rem;">
+          <span>{{ t("Subtotal") }}</span>
+          <span id="checkout-subtotal">{{ currency_symbol }} {{ "{:,.0f}".format(subtotal) }}</span>
+        </div>
+        <div class="flex-between" id="checkout-discount-row" style="font-size: var(--fs-sm); color: var(--color-success); margin-bottom: 0.3rem;" {{ '' if discount else 'hidden' }}>
+          <span id="checkout-discount-label">{{ t("Welcome Offer (10%)") if discount_kind == "welcome" else t("Discount") }}</span>
+          <span id="checkout-discount-amount">&minus;{{ currency_symbol }} {{ "{:,.0f}".format(discount) }}</span>
+        </div>
+        <div class="flex-between" style="font-size: var(--fs-sm); margin-bottom: 0.3rem;">
+          <span>{{ t("Delivery") }}</span>
+          <span id="checkout-delivery-amount">{{ t("FREE") if not delivery_fee else currency_symbol ~ " " ~ "{:,.0f}".format(delivery_fee) }}</span>
+        </div>
+        <p class="free-delivery-note" style="font-size: var(--fs-xs); margin: -0.1rem 0 0.5rem; color: {{ 'var(--color-success)' if not delivery_fee else 'var(--color-text-muted-on-ivory)' }};">
+          {% if delivery_fee %}
+            {{ t("Add") }} {{ currency_symbol }} {{ "{:,.0f}".format(free_delivery_threshold - subtotal) }} {{ t("more to unlock FREE DELIVERY.") }}
+          {% else %}
+            {{ t("FREE DELIVERY unlocked") }}
+          {% endif %}
+        </p>
+        <div class="flex-between" style="border-top: var(--border-hairline); padding-top: var(--space-sm);">
+          <strong>{{ t("Total") }}</strong>
+          <strong id="checkout-total">{{ currency_symbol }} {{ "{:,.0f}".format(total) }}</strong>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+{% if discount_kind != "coupon" %}
+<script nonce="{{ csp_nonce() }}">
+(function() {
+  var phoneInput = document.getElementById("phone");
+  if (!phoneInput) return;
+
+  var discountRow = document.getElementById("checkout-discount-row");
+  var discountLabel = document.getElementById("checkout-discount-label");
+  var discountAmount = document.getElementById("checkout-discount-amount");
+  var totalEl = document.getElementById("checkout-total");
+  var bannerEl = document.getElementById("checkout-discount-banner");
+  var currency = {{ currency_symbol|tojson }};
+  var previewUrl = {{ url_for("checkout.discount_preview")|tojson }};
+  var welcomeOfferLabel = {{ t("Welcome Offer (10%)")|tojson }};
+  var discountLabelText = {{ t("Discount")|tojson }};
+
+  function fmt(n) {
+    return currency + " " + Math.round(n).toLocaleString();
+  }
+
+  function refresh() {
+    var phone = phoneInput.value.trim();
+    fetch(previewUrl + "?phone=" + encodeURIComponent(phone), {
+      headers: { "X-Requested-With": "XMLHttpRequest" }
+    })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (data.discount > 0) {
+          discountRow.hidden = false;
+          discountLabel.textContent = data.kind === "welcome" ? welcomeOfferLabel : discountLabelText;
+          discountAmount.textContent = "−" + fmt(data.discount);
+        } else {
+          discountRow.hidden = true;
+        }
+        if (bannerEl) {
+          bannerEl.style.display = data.kind === "welcome" ? "" : "none";
+        }
+        totalEl.textContent = fmt(data.total);
+      })
+      .catch(function() {});
+  }
+
+  var debounceTimer;
+  phoneInput.addEventListener("input", function() {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(refresh, 500);
+  });
+  phoneInput.addEventListener("blur", refresh);
+})();
+</script>
+{% endif %}
+
+<style nonce="{{ csp_nonce() }}">
+  @media (min-width: 900px) {
+    .checkout-grid { grid-template-columns: 1.6fr 1fr; }
+  }
+</style>
+{% endblock %}

@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="{{ locale }}" dir="ltr" data-locale="{{ locale }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="{{ url_for('static', filename='images/favicon.ico') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/apple-touch-icon.png') }}">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}{{ page_title or site_name }}{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}{{ meta_description or site_tagline }}{% endblock %}">
+  <link rel="canonical" href="{{ request.base_url }}">
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="{{ page_title or site_name }}">
+  <meta property="og:description" content="{{ meta_description or site_tagline }}">
+  <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+  <meta property="og:site_name" content="{{ site_name }}">
+  <meta property="og:url" content="{{ request.base_url }}">
+  <meta property="og:image" content="{{ url_for('static', filename='images/og-cover.jpg', _external=True) }}">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org/",
+    "@type": "Organization",
+    "name": "NOOZAIB FRAGRANCES",
+    "url": "{{ request.url_root }}",
+    "logo": "{{ url_for('static', filename='images/og-cover.jpg', _external=True) }}"
+  }
+  </script>
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+  {# Three permanent messages describing real, always-on business rules —
+     the automatic first-order discount, the Rs. 3,000 free-delivery
+     threshold, and the parcel-inspection policy. Deliberately does NOT
+     surface any coupon code here: the first-order offer is applied
+     automatically, so telling the customer to "use code X" would
+     misrepresent how it works. A separate, genuine public coupon (see
+     Coupon.get_public_promo) can still be promoted via
+     partials/coupon_promo.html on the cart/checkout pages, which only
+     appears to customers who are not eligible for the automatic offer. #}
+  <div class="announcement-bar">
+    <div class="announcement-bar__track">
+      <div class="announcement-bar__slide">
+        <span class="announcement-bar__headline">{{ t("10% OFF YOUR FIRST ORDER") }}</span>
+        <span class="announcement-bar__subtext">{{ t("Applied automatically at checkout — no code needed.") }}</span>
+      </div>
+      <div class="announcement-bar__slide">
+        <span class="announcement-bar__headline">{{ t("FREE DELIVERY ON ORDERS") }} {{ currency_symbol }} {{ "{:,.0f}".format(free_delivery_threshold) }}+</span>
+      </div>
+      <div class="announcement-bar__slide">
+        <span class="announcement-bar__headline">{{ t("OPEN PARCEL BEFORE ACCEPTANCE") }}</span>
+        <span class="announcement-bar__subtext">{{ t("Inspect your parcel where the courier permits.") }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="navbar__backdrop" data-nav-backdrop hidden></div>
+
+  <header class="navbar">
+    <div class="container navbar__inner">
+      <a href="{{ url_for('main.home') }}" class="navbar__logo" aria-label="NOOZAIB FRAGRANCES — Home" title="NOOZAIB FRAGRANCES">
+        <img
+          src="{{ url_for('static', filename='images/logo-2.svg') }}"
+          alt="NOOZAIB FRAGRANCES"
+          class="navbar__logo-img"
+          width="1024" height="1024"
+        >
+        <span class="brand-mark__wordmark">NOOZAIB <em>FRAGRANCES</em></span>
+      </a>
+
+      {# Single-row header: Logo | Search | Cart | Hamburger. The full site
+         navigation (Home/Shop/Perfumes/.../Account/Language) lives only in
+         the hamburger panel now, at every screen size — not duplicated
+         inline here — so this row never has to wrap or grow a second row. #}
+      <div class="navbar__search-wrap">
+        <form class="navbar__search" action="{{ url_for('products.shop') }}" method="GET" role="search" data-search-form>
+          <label class="visually-hidden" for="nav-search">{{ t("Search fragrances…") }}</label>
+          <svg class="navbar__search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><line x1="21" y1="21" x2="16.65" y2="16.65" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <input id="nav-search" type="text" name="q" placeholder="{{ t('Search fragrances…') }}" value="{{ request.args.get('q', '') }}" autocomplete="off" data-search-input>
+        </form>
+        <div class="search-suggestions search-suggestions--desktop" data-search-suggestions hidden></div>
+      </div>
+
+      <div class="navbar__actions">
+        <a href="{{ url_for('cart.view_cart') }}" class="navbar__cart" aria-label="{{ t('Cart') }}" data-cart-trigger>
+          <svg class="navbar__cart-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 6h2l2.4 12.2a2 2 0 0 0 2 1.8h8.2a2 2 0 0 0 2-1.6L21 9H6"/><circle cx="10" cy="21" r="1"/><circle cx="17" cy="21" r="1"/></svg>
+          <span class="navbar__cart-label">{{ t("Cart") }}</span>
+          <span class="navbar__cart-count" data-cart-count {{ 'hidden' if not cart_count }}>{{ cart_count }}</span>
+        </a>
+        <button class="navbar__toggle" aria-label="{{ t('Menu') }}" aria-expanded="false" aria-controls="mobile-menu">
+          <span class="navbar__toggle-icon" aria-hidden="true"><span></span><span></span><span></span></span>
+        </button>
+      </div>
+    </div>
+
+    {# Hamburger panel: the complete customer navigation. Each item is ONE
+       clickable row (icon + label inside a single <a>, never split into
+       separately-clickable pieces) with a consistent line-icon style. #}
+    <div class="container navbar__mobile-panel" id="mobile-menu">
+      <a href="{{ url_for('main.home') }}" class="navbar__panel-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-9"/><path d="M9.5 20v-6h5v6"/></svg>
+        <span>{{ t("Home") }}</span>
+      </a>
+
+      {# Premium Men/Women collection entry point — same row, same visual
+         language as the rest of the panel, sitting above the category
+         shortcuts below (which remain gender-neutral "browse by category"
+         links, unchanged). #}
+      <div class="navbar__panel-row navbar__panel-row--gender">
+        <a href="{{ url_for('products.shop', gender='Men') }}" class="navbar__panel-link navbar__panel-link--half">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c1.2-3.8 4.3-6 7.5-6s6.3 2.2 7.5 6"/></svg>
+          <span>{{ t("Men") }}</span>
+        </a>
+        <a href="{{ url_for('products.shop', gender='Women') }}" class="navbar__panel-link navbar__panel-link--half">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="7" r="3.5"/><path d="M12 10.5v8M9 16h6"/></svg>
+          <span>{{ t("Women") }}</span>
+        </a>
+      </div>
+      <div class="navbar__panel-divider" role="separator"></div>
+
+      <a href="{{ url_for('products.shop') }}" class="navbar__panel-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 6h2l2.4 12.2a2 2 0 0 0 2 1.8h8.2a2 2 0 0 0 2-1.6L21 9H6"/><circle cx="10" cy="21" r="1"/><circle cx="17" cy="21" r="1"/></svg>
+        <span>{{ t("Shop") }}</span>
+      </a>
+      <a href="{{ url_for('products.category_detail', slug='perfumes') }}" class="navbar__panel-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9.3 4h5.4l1.4 3v13.3a1.1 1.1 0 0 1-1.1 1.1H9a1.1 1.1 0 0 1-1.1-1.1V7z"/><path d="M10.2 1h3.6v3h-3.6z"/></svg>
+        <span>{{ t("Perfumes") }}</span>
+      </a>
+      <a href="{{ url_for('products.category_detail', slug='attar') }}" class="navbar__panel-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3c2.5 3 4 5.8 4 8.3a4 4 0 1 1-8 0C8 8.8 9.5 6 12 3Z"/></svg>
+        <span>{{ t("Attar") }}</span>
+      </a>
+      <a href="{{ url_for('products.category_detail', slug='body-sprays') }}" class="navbar__panel-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 8h4V5.5a1 1 0 0 0-1-1h-2a1 1 0 0 0-1 1z"/><path d="M8 8h6l1 2v10.5a1.2 1.2 0 0 1-1.2 1.2H8.2A1.2 1.2 0 0 1 7 20.5V10z"/><path d="M4 9l1.2 1.2M3 13h2M4 17l1.2-1.2"/></svg>
+        <span>{{ t("Body Sprays") }}</span>
+      </a>
+      <a href="{{ url_for('main.about') }}" class="navbar__panel-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.8v.2"/></svg>
+        <span>{{ t("About") }}</span>
+      </a>
+      {# Search lives only in the main navbar now — never duplicated here. #}
+      <a href="{{ url_for('cart.view_cart') }}" class="navbar__panel-link" data-cart-trigger>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 6h2l2.4 12.2a2 2 0 0 0 2 1.8h8.2a2 2 0 0 0 2-1.6L21 9H6"/><circle cx="10" cy="21" r="1"/><circle cx="17" cy="21" r="1"/></svg>
+        <span>{{ t("Cart") }} (<span data-cart-count-mobile>{{ cart_count }}</span>)</span>
+      </a>
+
+      {% if current_user.is_authenticated and not current_user.is_admin %}
+        <a href="{{ url_for('account.dashboard') }}" class="navbar__panel-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c1.2-3.8 4.3-6 7.5-6s6.3 2.2 7.5 6"/></svg>
+          <span>{{ t("Account") }}</span>
+        </a>
+      {% elif not current_user.is_authenticated %}
+        <a href="{{ url_for('account.login') }}" class="navbar__panel-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c1.2-3.8 4.3-6 7.5-6s6.3 2.2 7.5 6"/></svg>
+          <span>{{ t("Login") }}</span>
+        </a>
+      {% endif %}
+
+      <div class="navbar__panel-divider" role="separator"></div>
+
+      <div class="navbar__panel-controls">
+        <div class="navbar__panel-control-group">
+          <span class="navbar__panel-control-label">{{ t("Language") }}</span>
+          <div class="theme-switch" data-language-switch role="group" aria-label="Language">
+            <button type="button" data-language-option="en" aria-pressed="{{ 'true' if locale == 'en' else 'false' }}">English</button>
+            <button type="button" data-language-option="ur" aria-pressed="{{ 'true' if locale == 'ur' else 'false' }}">اردو</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="container" style="padding-top: var(--space-md);" data-flash-wrapper>
+          <div class="flash-list">
+            {% for category, message in messages %}
+              <div class="flash flash--{{ category }}">{{ message }}</div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="container footer__grid">
+      <div>
+        <div class="footer__brand">NOOZAIB FRAGRANCES</div>
+        <p style="font-size: var(--fs-sm); margin: 0.4rem 0 var(--space-sm); color: var(--color-gold-soft);">
+          PERFUMES &bull; ATTAR &bull; BODY SPRAYS
+        </p>
+        <p style="max-width: 32ch; font-size: var(--fs-sm);">
+          {{ site_tagline }}
+        </p>
+      </div>
+
+      <div>
+        <div class="footer__heading">{{ t("Quick Links") }}</div>
+        <a href="{{ url_for('main.home') }}">{{ t("Home") }}</a>
+        <a href="{{ url_for('products.shop') }}">{{ t("Shop") }}</a>
+        <a href="{{ url_for('products.category_detail', slug='perfumes') }}">{{ t("Perfumes") }}</a>
+        <a href="{{ url_for('products.category_detail', slug='attar') }}">{{ t("Attar") }}</a>
+        <a href="{{ url_for('products.category_detail', slug='body-sprays') }}">{{ t("Body Sprays") }}</a>
+        <a href="{{ url_for('main.about') }}">{{ t("About") }}</a>
+        <a href="{{ url_for('main.contact') }}">{{ t("Contact") }}</a>
+      </div>
+
+      <div>
+        <div class="footer__heading">{{ t("Customer") }}</div>
+        <a href="{{ url_for('main.shipping') }}">{{ t("Shipping") }}</a>
+        <a href="{{ url_for('main.returns') }}">{{ t("7-Day Returns & Exchange") }}</a>
+        <a href="{{ url_for('main.privacy_policy') }}">{{ t("Privacy Policy") }}</a>
+        <a href="{{ url_for('main.terms') }}">{{ t("Terms & Conditions") }}</a>
+      </div>
+
+      <div>
+        <div class="footer__heading">{{ t("Delivery & Payment") }}</div>
+        <p style="font-size: var(--fs-sm);">{{ t("Cash on Delivery") }}, {{ t("Pakistan-Wide Delivery") }}.</p>
+      </div>
+    </div>
+
+    <div class="container footer__bottom">
+      <span>&copy; {{ now_year }} NOOZAIB FRAGRANCES. {{ t("All rights reserved.") }}</span>
+      <span>{{ t("Made for the modern Pakistani man.") }}</span>
+    </div>
+  </footer>
+
+  {% include "partials/whatsapp_button.html" %}
+  {% include "partials/cart_drawer.html" %}
+  {% include "partials/language_modal.html" %}
+  {% include "partials/notification_prompt.html" %}
+
+  <script nonce="{{ csp_nonce() }}">
+    window.NOOZAIB_I18N = {
+      codeCopied: {{ t("Code Copied")|tojson }},
+      bagEmpty: {{ t("Your bag is empty.")|tojson }},
+      adding: {{ t("Adding…")|tojson }},
+      somethingWentWrongRetry: {{ t("Something went wrong. Please try again.")|tojson }},
+      somethingWentWrong: {{ t("Something went wrong.")|tojson }},
+      free: {{ t("FREE")|tojson }},
+      freeDeliveryUnlocked: {{ t("FREE DELIVERY unlocked")|tojson }},
+      addMoreToUnlockFreeDelivery: {{ t("more to unlock FREE DELIVERY")|tojson }},
+      add: {{ t("Add")|tojson }},
+      qty: {{ t("Qty")|tojson }},
+      removeFromWishlist: {{ t("Remove from wishlist")|tojson }},
+      saveToWishlist: {{ t("Save to wishlist")|tojson }},
+      noProductsFound: {{ t("No products found")|tojson }},
+      searchSuggestionsUrl: {{ url_for("products.search_suggestions")|tojson }},
+      pushThanks: {{ t("Notifications enabled — thank you!")|tojson }},
+      pushBlocked: {{ t("Notifications are blocked in your browser settings.")|tojson }},
+      pushError: {{ t("Could not enable notifications. Please try again later.")|tojson }}
+    };
+    window.NOOZAIB_PUSH = {
+      publicKey: {{ vapid_public_key|tojson }},
+      subscribeUrl: {{ url_for("push.subscribe")|tojson }},
+      swUrl: {{ url_for("push.service_worker")|tojson }}
+    };
+  </script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

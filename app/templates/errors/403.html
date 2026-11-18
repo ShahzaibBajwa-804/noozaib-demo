@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="section text-center">
+  <div class="container">
+    <span class="eyebrow">403</span>
+    <h1 class="h-display h-2">{{ t("Access denied.") }}</h1>
+    <p class="lede" style="margin-inline: auto;">{{ t("You don't have permission to view this page.") }}</p>
+    <a href="{{ url_for('main.home') }}" class="btn btn--primary mt-lg">{{ t("Back to Home") }}</a>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,16 @@
+Flask==3.0.3
+Flask-SQLAlchemy==3.1.1
+SQLAlchemy==2.0.54
+alembic==1.20.0
+Flask-WTF==1.2.1
+Flask-Login==0.6.3
+Flask-Limiter==4.1.1
+Flask-Migrate==4.1.0
+python-dotenv==1.0.1
+Werkzeug==3.0.4
+email-validator==2.2.0
+waitress==3.0.2
+gunicorn==23.0.0; sys_platform != "win32"
+psycopg2-binary==2.9.13
+pywebpush==2.5.0
+redis==5.2.1                 # shared rate-limit storage (RATELIMIT_STORAGE_URI=redis://...); unused with memory://

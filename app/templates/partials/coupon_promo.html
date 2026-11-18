@@ -1,0 +1,25 @@
+{# Expects `public_coupon` from the global context processor. Renders
+   nothing if there is no active/public/valid coupon to promote — never
+   shows a private, inactive, or expired coupon. #}
+{% if public_coupon %}
+  <div class="coupon-promo">
+    <div class="coupon-promo__text">
+      <strong>
+        {% if public_coupon.discount_type == "percent" %}
+          {{ t("Get") }} {{ public_coupon.discount_value|int }}% {{ t("off your order") }}
+        {% else %}
+          {{ t("Get") }} Rs. {{ "{:,.0f}".format(public_coupon.discount_value) }} {{ t("off your order") }}
+        {% endif %}
+      </strong>
+      <span>{{ t("Use code") }} <span class="coupon-promo__code">{{ public_coupon.code }}</span> {{ t("at checkout.") }}</span>
+    </div>
+    <button
+      type="button"
+      class="btn btn--outline btn--sm coupon-promo__copy"
+      data-coupon-code="{{ public_coupon.code }}"
+      aria-label="Copy coupon code {{ public_coupon.code }}"
+    >
+      {{ t("Copy Code") }}
+    </button>
+  </div>
+{% endif %}

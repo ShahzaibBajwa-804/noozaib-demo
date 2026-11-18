@@ -1,0 +1,2501 @@
+/* ==========================================================================
+   NOOZAIB PERFUMES — Design System
+   Palette: deep charcoal + warm ivory + restrained muted gold accent.
+   Type: "Cormorant Garamond" (display/serif) + "Jost" (body/sans).
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@400;500;600&display=swap');
+
+:root {
+  /* Core palette */
+  --color-black: #15130f;      /* deep charcoal/black, primary */
+  --color-black-soft: #201d18; /* raised surfaces on black */
+  --color-ivory: #f4efe4;      /* warm ivory, secondary */
+  --color-ivory-dim: #e9e2d2;  /* borders / muted fills on ivory */
+  --color-gold: #a9812f;       /* muted gold accent — used sparingly */
+  --color-gold-soft: #c9a769;  /* lighter gold for hovers/highlights */
+  --color-error: #9a3324;
+  --color-success: #4b6a4a;
+
+  --color-text-on-black: #f4efe4;
+  --color-text-muted-on-black: #b8b2a4;
+  --color-text-on-ivory: #1c1a15;
+  --color-text-muted-on-ivory: #6a6355;
+
+  /* Typography */
+  --font-display: 'Cormorant Garamond', Georgia, serif;
+  --font-body: 'Jost', 'Segoe UI', sans-serif;
+
+  --fs-xs: 0.8rem;
+  --fs-sm: 0.9rem;
+  --fs-base: 1rem;
+  --fs-md: 1.15rem;
+  --fs-lg: 1.5rem;
+  --fs-xl: 2.1rem;
+  --fs-2xl: 2.9rem;
+  --fs-3xl: 3.8rem;
+
+  /* Spacing scale */
+  --space-xs: 0.4rem;
+  --space-sm: 0.8rem;
+  --space-md: 1.6rem;
+  --space-lg: 2.6rem;
+  --space-xl: 4.2rem;
+  --space-2xl: 6.5rem;
+
+  /* Layout */
+  --container-max: 1240px;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --border-hairline: 1px solid rgba(21, 19, 15, 0.12);
+  --border-hairline-dark: 1px solid rgba(244, 239, 228, 0.14);
+
+  --transition-fast: 160ms ease;
+  --transition-base: 240ms ease;
+
+  /* Card/panel surface — distinct from the page background so cards read
+     as raised. */
+  --color-surface: #ffffff;
+  /* Page background — its own token (rather than reusing --color-ivory,
+     which is also used as a literal light foreground color on the
+     always-dark navbar/hero/footer) so the two concerns can never
+     collide. Single premium theme only — no dark-mode variant. */
+  --color-page-bg: var(--color-ivory);
+}
+
+/* ---------- Reset ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html {
+  scroll-behavior: smooth;
+  /* Safety net only: the real overflow source (the navbar not being
+     able to shrink below its content on narrow screens) is fixed
+     directly in the navbar rules below. This just guarantees no
+     stray element can reintroduce a horizontal scrollbar. Kept on
+     <html> only (not <body>) so it doesn't turn <body> into its own
+     scroll container, which would break the sticky navbar. */
+  overflow-x: hidden;
+  /* Root cause of the mobile "vertical scroll accidentally navigates
+     back/forward" bug: with overflow-x:hidden masking a horizontal
+     scroll range (see above), any touch drag with even a slight
+     horizontal component lets the browser's native overscroll-chaining
+     interpret it as a horizontal swipe (Android Chrome/Edge in
+     particular surface this as back/forward page navigation). These two
+     declarations are the standards-based fix — they don't touch
+     history, don't add any touch-event JS, and don't disable touch:
+     `touch-action: pan-y` tells the browser touch drags on this page
+     only ever pan vertically (taps/clicks on buttons/links are
+     unaffected), and `overscroll-behavior-x: none` stops horizontal
+     overscroll from chaining into a navigation gesture at all. Real
+     browser Back/Forward (the UI button, or an intentional edge-swipe
+     starting from completely off-screen) is untouched by either.
+     Vertical overscroll (pull-to-refresh) is also untouched. */
+  touch-action: pan-y;
+  overscroll-behavior-x: none;
+}
+body {
+  overscroll-behavior-x: none;
+  margin: 0;
+  max-width: 100%;
+  font-family: var(--font-body);
+  font-size: var(--fs-base);
+  line-height: 1.6;
+  color: var(--color-text-on-ivory);
+  background: var(--color-page-bg);
+  -webkit-font-smoothing: antialiased;
+}
+img { max-width: 100%; display: block; }
+a { color: inherit; text-decoration: none; }
+ul { list-style: none; margin: 0; padding: 0; }
+button { font-family: inherit; cursor: pointer; }
+input, textarea, select { font-family: inherit; font-size: inherit; }
+
+/* Visible keyboard focus (accessibility) */
+a:focus-visible, button:focus-visible, input:focus-visible,
+textarea:focus-visible, select:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* ---------- Layout helpers ---------- */
+.container {
+  width: 100%;
+  max-width: var(--container-max);
+  margin-inline: auto;
+  padding-inline: var(--space-md);
+}
+
+/* clamp() rather than a single fixed value so section spacing scales
+   smoothly with viewport width instead of jumping at breakpoints. */
+.section { padding-block: clamp(2.75rem, 5vw + 1rem, var(--space-2xl)); }
+.section--tight { padding-block: clamp(2rem, 4vw + 0.75rem, var(--space-xl)); }
+.section--dark { background: var(--color-black); color: var(--color-text-on-black); }
+
+/* ---------- Typography ---------- */
+.h-display {
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  margin: 0 0 var(--space-sm);
+}
+.h-1 { font-size: clamp(2.1rem, 4vw, var(--fs-3xl)); }
+.h-2 { font-size: clamp(1.7rem, 3vw, var(--fs-2xl)); }
+.h-3 { font-size: clamp(1.35rem, 2.2vw, var(--fs-xl)); }
+
+.eyebrow {
+  display: inline-block;
+  font-family: var(--font-body);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.14em;
+  color: var(--color-gold);
+  margin-bottom: var(--space-xs);
+}
+
+.lede {
+  font-size: var(--fs-md);
+  color: var(--color-text-muted-on-ivory);
+  max-width: 60ch;
+}
+.section--dark .lede { color: var(--color-text-muted-on-black); }
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.85rem 1.9rem;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+  white-space: nowrap;
+}
+.btn--primary {
+  background: var(--color-black);
+  color: var(--color-ivory);
+  border-color: var(--color-black);
+}
+.btn--primary:hover { background: #2a251d; }
+
+.btn--gold {
+  background: var(--color-gold);
+  color: var(--color-black);
+  border-color: var(--color-gold);
+}
+.btn--gold:hover { background: var(--color-gold-soft); }
+
+.btn--outline {
+  background: transparent;
+  color: var(--color-black);
+  border-color: var(--color-black);
+}
+.btn--outline:hover { background: var(--color-black); color: var(--color-ivory); }
+
+.section--dark .btn--outline,
+.hero .btn--outline {
+  color: var(--color-ivory);
+  border-color: var(--color-ivory-dim);
+}
+.section--dark .btn--outline:hover,
+.hero .btn--outline:hover { background: var(--color-ivory); color: var(--color-black); }
+
+.btn--block { width: 100%; }
+.btn--sm { padding: 0.55rem 1.2rem; font-size: var(--fs-xs); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ---------- Containers / Cards ---------- */
+.card {
+  background: var(--color-surface);
+  border: var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: var(--space-md);
+}
+
+/* ---------- Navbar ---------- */
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--color-black);
+  border-bottom: var(--border-hairline-dark);
+}
+.navbar__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: var(--space-sm);
+  gap: var(--space-sm);
+  /* Without this, the logo text and the actions group (both flex
+     items with the default min-width: auto) refuse to shrink past
+     their own content width, so on very narrow screens their combined
+     min-content width can exceed the viewport and force the whole
+     page to scroll horizontally. min-width: 0 lets them shrink and
+     wrap normally instead. */
+  min-width: 0;
+}
+/* Below the desktop menu breakpoint, the only two real flex children left
+   are the logo and the actions cluster (the link nav is display:none) —
+   the base flex/space-between rule above already keeps them apart with
+   no overlap at any width; no grid-centering trick is needed now that
+   the header holds only these two items plus the compact Cart link. */
+.navbar__logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.05rem, 4.3vw, var(--fs-lg));
+  font-weight: 700;
+  color: var(--color-ivory);
+  letter-spacing: 0.02em;
+  min-width: 0;
+  flex-shrink: 1;
+}
+/* Admin panel's plain-text "ADMIN" span (base.html markup differs from the
+   storefront's logo image + wordmark structure below) keeps the original
+   treatment. */
+.navbar__logo > span:not(.brand-mark__wordmark) { color: var(--color-gold); }
+
+/* ---------- NF brand mark (storefront navbar) ----------
+   The user-supplied logo image (app/static/images/logo-2.svg) — used as-is,
+   not redrawn. Sized by height so it stays crisp and correctly proportioned
+   (its own aspect ratio, never stretched) at any navbar height. */
+.navbar__logo-img {
+  height: 5rem;
+  width: auto;
+  flex-shrink: 0;
+}
+/* Substantially larger still on desktop, where the header has more
+   horizontal and vertical room to give the mark real presence — scaled
+   in two steps so it keeps growing on wider viewports without colliding
+   with the nav links/actions on medium (860-1199px) widths.
+   .navbar__inner's align-items:center keeps it vertically centered
+   against Cart/hamburger automatically, so this never needs its own
+   offset. */
+@media (min-width: 860px) {
+  .navbar__logo-img { height: 6.2rem; }
+}
+@media (min-width: 1200px) {
+  .navbar__logo-img { height: 7.6rem; }
+}
+
+.brand-mark__wordmark {
+  display: none;
+  font-size: 0.95rem;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+.brand-mark__wordmark em { font-style: normal; color: var(--color-gold-soft); }
+
+@media (min-width: 860px) {
+  .brand-mark__wordmark { display: inline; }
+}
+
+.navbar__links {
+  display: none;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+  row-gap: 0.4rem;
+}
+.navbar__links a {
+  color: var(--color-text-muted-on-black);
+  font-size: var(--fs-sm);
+  transition: color var(--transition-fast);
+}
+.navbar__links a:hover,
+.navbar__links a.is-active { color: var(--color-ivory); }
+
+.navbar__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex-shrink: 0;
+}
+.navbar__cart {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--color-ivory);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  transition: color var(--transition-fast);
+}
+.navbar__cart:hover { color: var(--color-gold-soft); }
+.navbar__cart-icon { width: 1.2rem; height: 1.2rem; flex-shrink: 0; }
+/* Account/Login (marked --desktop-only in the markup) lives exclusively in
+   the hamburger panel below 860px — Cart itself has no such modifier, so
+   it stays visible and switches to icon-ABOVE-label to stay compact next
+   to the logo. Declared right after the base .navbar__cart rule (same
+   specificity, one class each) so this wins by source order at matching
+   widths — a plain `display: none` earlier in the file was previously
+   overridden by the base rule further down; keep this ordering. */
+@media (max-width: 859.98px) {
+  .navbar__cart--desktop-only { display: none; }
+  .navbar__cart:not(.navbar__cart--desktop-only) {
+    flex-direction: column;
+    gap: 0.1rem;
+    font-size: 0.62rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+  }
+  .navbar__cart:not(.navbar__cart--desktop-only) .navbar__cart-icon { width: 1.3rem; height: 1.3rem; }
+}
+
+@media (min-width: 860px) {
+  .navbar__actions { gap: var(--space-md); }
+}
+.navbar__cart-count {
+  position: absolute;
+  top: -8px;
+  left: 0.7rem;
+  background: var(--color-gold);
+  color: var(--color-black);
+  font-size: 0.65rem;
+  font-weight: 600;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 4px;
+}
+.navbar__cart-count[hidden] { display: none; }
+
+.navbar__toggle {
+  display: inline-flex;
+  background: none;
+  border: none;
+  color: var(--color-ivory);
+  font-size: var(--fs-lg);
+}
+
+/* Hamburger is now the ONLY navigation trigger on the STOREFRONT, at
+   every width — the single-row header (Logo | Search | Cart | ☰) has no
+   separate desktop nav-links row anymore, so .navbar__toggle stays
+   visible always there. The admin panel is a separate audience/context
+   (a back-office tool, not the storefront) and keeps its own classic
+   desktop nav row + mobile hamburger, via the .admin-navbar__* variants
+   below, so admins never lose one-click access to every section. */
+.admin-navbar__links { display: none; gap: var(--space-md); flex-wrap: wrap; }
+.admin-navbar__links a { color: var(--color-text-muted-on-black); font-size: var(--fs-sm); transition: color var(--transition-fast); }
+.admin-navbar__links a:hover,
+.admin-navbar__links a.is-active { color: var(--color-ivory); }
+@media (min-width: 860px) {
+  .admin-navbar__links { display: flex; }
+  .admin-navbar__toggle { display: none; }
+  .admin-navbar__mobile-panel { display: none !important; }
+}
+
+.navbar__mobile-panel {
+  display: none;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding-block: var(--space-md);
+  border-top: var(--border-hairline-dark);
+}
+.navbar__mobile-panel.is-open {
+  display: flex;
+  /* Out of normal flow: an in-flow panel makes the sticky header taller,
+     which shoves the page content down and triggers the browser's scroll
+     anchoring — the page then jumps to a different scroll position when
+     the menu opens/closes. Absolutely positioned under the header's top
+     row it overlays the page and changes no layout at all. */
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-width: none;
+  background: var(--color-black);
+  padding-inline: max(var(--space-md), calc((100% - var(--container-max)) / 2 + var(--space-md)));
+  box-shadow: 0 18px 30px rgba(0, 0, 0, 0.35);
+  /* Only the panel scrolls when the menu is taller than the screen;
+     main.js sets max-height from the real viewport, and contain stops
+     the scroll chaining to the (locked) page behind it. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+/* Dim layer under the open menu: swallows taps/drags aimed at the page
+   behind it and closes the menu on tap. Sits below the navbar (z 50). */
+.navbar__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(21, 19, 15, 0.55);
+  touch-action: none;
+}
+.navbar__backdrop[hidden] { display: none; }
+.navbar__mobile-panel a { color: var(--color-text-muted-on-black); font-size: var(--fs-md); }
+.navbar__mobile-panel .link-button { color: var(--color-text-muted-on-black); font-size: var(--fs-md); }
+
+/* Full customer navigation inside the hamburger panel — each destination
+   is ONE <a> containing both the icon and the label, so the entire row
+   is a single click target (never an icon separately clickable from the
+   text next to it). */
+.navbar__panel-link {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding-block: 0.55rem;
+  color: var(--color-text-muted-on-black);
+  font-size: var(--fs-md);
+  transition: color var(--transition-fast);
+}
+.navbar__panel-link svg { width: 1.25rem; height: 1.25rem; flex-shrink: 0; }
+.navbar__panel-link:hover,
+.navbar__panel-link.is-active { color: var(--color-gold-soft); }
+
+/* Cart + Search share one row, same visual language as every other panel
+   row (icon + label, identical spacing/typography/hover), each taking
+   half the width so they never wrap onto separate lines. */
+.navbar__panel-row { display: flex; align-items: center; gap: var(--space-sm); }
+.navbar__panel-link--half {
+  flex: 1 1 50%;
+  min-width: 0;
+  background: none;
+  border: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.navbar__panel-link--half[aria-expanded="true"] { color: var(--color-gold-soft); }
+
+/* Men/Women collection entry — a touch more premium than a plain nav
+   row, since it's the primary way customers pick a collection. */
+.navbar__panel-row--gender .navbar__panel-link--half {
+  justify-content: center;
+  border: 1px solid rgba(244, 239, 228, 0.2);
+  padding-block: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: var(--fs-sm);
+}
+.navbar__panel-row--gender .navbar__panel-link--half:hover {
+  border-color: var(--color-gold);
+  color: var(--color-gold-soft);
+}
+
+/* Collapsed by default; opens only when the Search row-item is tapped —
+   replaces the old always-visible full-width search bar. */
+.navbar__mobile-search-flyout { padding-top: 0.4rem; position: relative; }
+.navbar__mobile-search-flyout[hidden] { display: none; }
+
+.navbar__panel-divider { height: 1px; background: var(--border-hairline-dark); margin: 0.2rem 0; }
+.navbar__panel-controls { display: flex; flex-direction: column; gap: var(--space-md); }
+/* Label + language buttons sit together (not pushed to opposite edges),
+   which also keeps the buttons out of the bottom-right corner where the
+   fixed WhatsApp button lives. Right padding reserves the WhatsApp
+   button's footprint (button + margin) so nothing in the panel can sit
+   under it, at any width. */
+.navbar__panel-control-group {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-md);
+  padding-inline-end: 4.5rem;
+}
+.navbar__panel-control-label {
+  color: var(--color-text-muted-on-black);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Reused for the language switcher (English / اردو) — both the hamburger
+   panel's and the compact desktop copy. */
+.theme-switch {
+  display: inline-flex;
+  border: 1px solid rgba(244, 239, 228, 0.2);
+  border-radius: 999px;
+  padding: 3px;
+  gap: 4px;
+}
+.theme-switch button {
+  border: none;
+  background: none;
+  color: var(--color-text-muted-on-black);
+  font-size: var(--fs-sm);
+  min-height: 44px;
+  min-width: 5.5rem;
+  padding: 0.3rem 1rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+.theme-switch button[aria-pressed="true"] { background: var(--color-gold); color: var(--color-black); }
+
+.navbar__lang-desktop {
+  display: none;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: var(--fs-xs);
+  color: var(--color-text-muted-on-black);
+}
+.navbar__lang-desktop button {
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  padding: 0.2rem;
+}
+.navbar__lang-desktop button[aria-pressed="true"] { color: var(--color-gold-soft); font-weight: 600; }
+@media (min-width: 860px) {
+  .navbar__lang-desktop { display: inline-flex; }
+}
+
+/* ---------- Footer ---------- */
+.footer {
+  background: var(--color-black);
+  color: var(--color-text-muted-on-black);
+  padding-block: var(--space-xl) var(--space-lg);
+}
+.footer__grid {
+  display: grid;
+  gap: var(--space-lg);
+  grid-template-columns: 1fr;
+}
+.footer__brand {
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  color: var(--color-ivory);
+}
+.footer__heading {
+  font-size: var(--fs-xs);
+  letter-spacing: 0.1em;
+  color: var(--color-ivory);
+  margin-bottom: var(--space-sm);
+}
+.footer__grid a { display: block; padding-block: 0.25rem; font-size: var(--fs-sm); transition: color var(--transition-fast); }
+.footer__grid a:hover { color: var(--color-gold-soft); }
+.footer__bottom {
+  margin-top: var(--space-lg);
+  padding-top: var(--space-md);
+  border-top: var(--border-hairline-dark);
+  font-size: var(--fs-xs);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  justify-content: space-between;
+}
+
+@media (min-width: 720px) {
+  .footer__grid { grid-template-columns: 1.4fr 1fr 1fr 1fr; }
+}
+
+/* ---------- Badges ---------- */
+.badge {
+  display: inline-block;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.04em;
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-sm);
+  font-weight: 500;
+}
+.badge--gold { background: var(--color-gold); color: var(--color-black); }
+.badge--outline { border: 1px solid var(--color-black); color: var(--color-black); }
+.badge--muted { background: var(--color-ivory-dim); color: var(--color-text-muted-on-ivory); }
+/* Product-specific coupon/promotion badge — only ever rendered when a
+   coupon is actually assigned to that product (see Product.active_coupon
+   / Coupon.get_promo_for_product), never a generic sitewide message. */
+.badge--coupon { background: var(--color-success); color: #fff; }
+
+/* ---------- Product Grid ---------- */
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-md);
+}
+@media (min-width: 640px) { .product-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 1000px) { .product-grid { grid-template-columns: repeat(4, 1fr); } }
+
+.product-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface);
+  border: var(--border-hairline);
+  transition: border-color var(--transition-base), transform var(--transition-base);
+  /* Grid items default to min-width: auto (their content's min-content
+     size), so without this the card refuses to shrink below the width
+     the "Add to Cart" button demands (see .product-card__actions form
+     below), forcing the 2-column grid track wider than the viewport.
+     This lets the card actually take the 1fr width the grid intends. */
+  min-width: 0;
+}
+.product-card:hover { border-color: var(--color-gold); }
+
+.product-card__image {
+  aspect-ratio: 4 / 5;
+  background: var(--color-ivory-dim);
+  overflow: hidden;
+  position: relative;
+}
+.product-card__image-link { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
+.product-card__image img { width: 100%; height: 100%; object-fit: cover; }
+.product-card__image-fallback {
+  display: none;
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  color: rgba(169, 129, 47, 0.4);
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+}
+.product-card__image-hover {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity var(--transition-base);
+}
+.product-card:hover .product-card__image-hover { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .product-card__image-hover { transition: none; }
+}
+
+/* ---------- Card header zones: badges (top-left) and wishlist (top-right)
+   are independent, self-contained layout regions. The badges container is
+   hard-capped to never reach the wishlist button's reserved width, and
+   wraps to a second row rather than overlapping it — this holds for any
+   number/length of badges a future product might have, not just today's. */
+.product-card__badges {
+  position: absolute;
+  top: var(--space-sm);
+  left: var(--space-sm);
+  right: calc(var(--space-sm) + 2.4rem); /* reserve the wishlist button's zone */
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  z-index: 1;
+}
+.product-card__badges:empty { display: none; }
+
+.product-card__body {
+  padding: var(--space-sm) var(--space-sm) var(--space-sm);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.product-card__category { font-size: var(--fs-xs); color: var(--color-gold); letter-spacing: 0.06em; }
+
+/* Title: clamped to a single line — most product names fit on one line,
+   and reserving a fixed 2-line height (the old behaviour) is exactly what
+   produced the excessive gap between the image and Add to Cart. A rare
+   long name simply truncates rather than forcing every card taller. */
+.product-card__name {
+  font-family: var(--font-display);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: 1.25;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Reserves its line only when a product actually has reviews — with no
+   rating, .is-empty collapses BOTH the margin and the min-height, so a
+   product with zero reviews doesn't carry an invisible blank line between
+   its title and description. Still deterministic per-product (driven by
+   real review_count, not content length), so every future product gets
+   exactly one of these two states, never a fixed height regardless. */
+.product-card__rating { display: flex; align-items: center; gap: 0.3rem; font-size: var(--fs-xs); color: var(--color-text-muted-on-ivory); margin-bottom: 0.3rem; min-height: 1.1em; }
+.product-card__rating .rating-stars { font-size: 0.8rem; }
+.product-card__rating.is-empty { margin-bottom: 0; min-height: 0; }
+
+/* Description: always rendered by the template (even blank) and always
+   reserves 2 lines of height here, so a product with no description never
+   produces a shorter card than one that has one, and a long description
+   can never push the price further down than this fixed allowance. */
+.product-card__description {
+  font-size: var(--fs-xs);
+  color: var(--color-text-muted-on-ivory);
+  line-height: 1.4;
+  margin: 0 0 0.35rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: calc(1.4em * 2);
+}
+
+.product-card__meta { font-size: var(--fs-xs); color: var(--color-text-muted-on-ivory); margin-bottom: var(--space-xs); }
+
+/* View link: replaces the old description/meta/rating block on the card
+   itself. Minimal, premium, and purely a route to the full product-detail
+   page — never a duplicate of the detail page's own content. */
+.product-card__view-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.04em;
+  color: var(--color-gold);
+  text-decoration: none;
+  width: fit-content;
+}
+.product-card__view-link svg { width: 0.95rem; height: 0.95rem; flex-shrink: 0; }
+.product-card__view-link:hover { text-decoration: underline; }
+/* Same empty-state collapsing as .product-card__rating above: a low-stock
+   note is real, variable content (present only when genuinely low), not
+   decoration, so it should take zero space rather than a blank line when
+   a product doesn't qualify. */
+.product-card__stock { font-size: var(--fs-sm); font-weight: 500; color: var(--color-success); min-height: 1.2em; margin-bottom: 0.2rem; }
+.product-card__stock.is-empty { margin-bottom: 0; min-height: 0; }
+
+/* Sits naturally after the View link — no longer pinned to the bottom
+   of the card via margin-top:auto, which was the main cause of the
+   excessive gap between the product name and the price/Add to Cart. */
+.product-card__price-row { margin-top: 0.15rem; display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; }
+.product-card__price { font-weight: 600; font-size: var(--fs-md); }
+.product-card__compare-price { font-size: var(--fs-sm); color: var(--color-text-muted-on-ivory); text-decoration: line-through; }
+
+/* ---------- Forms ---------- */
+.form-group { margin-bottom: var(--space-md); }
+.form-label { display: block; font-size: var(--fs-sm); margin-bottom: 0.4rem; font-weight: 500; }
+.form-required { color: var(--color-error); }
+.form-optional { color: var(--color-text-muted-on-ivory); font-weight: 400; font-size: var(--fs-xs); }
+.form-checkbox-inline {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted-on-ivory);
+  margin: -0.6rem 0 var(--space-md);
+  cursor: pointer;
+}
+.form-checkbox-inline input { width: 1rem; height: 1rem; accent-color: var(--color-gold); flex-shrink: 0; }
+.form-hint { font-size: var(--fs-xs); color: var(--color-text-muted-on-ivory); margin: -0.3rem 0 var(--space-md); }
+.form-control {
+  width: 100%;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--color-ivory-dim);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-on-ivory);
+  transition: border-color var(--transition-fast);
+}
+.form-control:focus { border-color: var(--color-gold); outline: none; }
+
+/* Password visibility toggle — wraps whatever password input already sits
+   here (see main.js) so the eye button sits inside the field's own box
+   with no layout shift; the input just gets extra right-padding to clear
+   the button's reserved width. */
+.password-field { position: relative; }
+.password-field .form-control { padding-right: 2.6rem; }
+.password-field__toggle {
+  position: absolute;
+  top: 50%;
+  right: 0.35rem;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-text-muted-on-ivory);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  transition: color var(--transition-fast);
+}
+.password-field__toggle svg { width: 1.15rem; height: 1.15rem; }
+.password-field__toggle:hover { color: var(--color-gold); }
+.password-field__toggle:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 1px; }
+.form-row { display: grid; gap: var(--space-md); grid-template-columns: 1fr; }
+@media (min-width: 640px) { .form-row--2 { grid-template-columns: 1fr 1fr; } }
+
+/* ---------- Flash messages ---------- */
+.flash-list { margin-bottom: var(--space-md); display: flex; flex-direction: column; gap: 0.5rem; }
+.flash {
+  padding: 0.8rem 1rem;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-sm);
+  border-left: 3px solid transparent;
+}
+.flash--success { background: #edf2ec; color: var(--color-success); border-color: var(--color-success); }
+.flash--error { background: #f6eae7; color: var(--color-error); border-color: var(--color-error); }
+.flash--info, .flash--warning { background: var(--color-ivory-dim); color: var(--color-text-on-ivory); border-color: var(--color-gold); }
+
+/* ---------- Utility ---------- */
+.text-center { text-align: center; }
+.mt-sm { margin-top: var(--space-sm); }
+.mb-sm { margin-bottom: var(--space-sm); }
+.mt-md { margin-top: var(--space-md); }
+.mb-md { margin-bottom: var(--space-md); }
+.mt-lg { margin-top: var(--space-lg); }
+.mb-lg { margin-bottom: var(--space-lg); }
+/* Scroll lock applies to <html> ONLY. overflow:hidden on <body> would make
+   it its own scroll container and break the sticky navbar. */
+html.no-scroll { overflow: hidden; overscroll-behavior: none; }
+.flex { display: flex; }
+.flex-between { display: flex; align-items: center; justify-content: space-between; }
+.flex-between[hidden] { display: none; }
+.empty-state { text-align: center; padding-block: var(--space-2xl); color: var(--color-text-muted-on-ivory); }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+
+/* ==========================================================================
+   Navbar search
+   ========================================================================== */
+/* Centered, permanently-visible search field between the logo and
+   Cart/hamburger — flex-grows to fill the middle of the single header
+   row but is capped by max-width so it stays a proper "field", never a
+   huge full-width bar. */
+.navbar__search-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 34rem;
+  margin-inline: var(--space-md);
+}
+@media (max-width: 599.98px) {
+  .navbar__search-wrap { margin-inline: var(--space-xs); }
+}
+.navbar__search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--color-black-soft);
+  border: 1px solid rgba(244, 239, 228, 0.2);
+  border-radius: 999px;
+  padding: 0.5rem 0.9rem;
+  transition: border-color var(--transition-fast);
+}
+.navbar__search:focus-within { border-color: var(--color-gold); }
+.navbar__search-icon { color: var(--color-text-muted-on-black); flex-shrink: 0; }
+.navbar__search:focus-within .navbar__search-icon { color: var(--color-gold); }
+.navbar__search input {
+  background: transparent;
+  border: none;
+  color: var(--color-ivory);
+  font-size: var(--fs-sm);
+  width: 100%;
+  min-width: 0;
+  padding: 0.1rem 0;
+}
+.navbar__search input:focus { outline: none; }
+.navbar__search input::placeholder { color: var(--color-text-muted-on-black); }
+
+.navbar__mobile-search { margin-top: var(--space-xs); }
+.navbar__mobile-search .form-control {
+  background: var(--color-black-soft);
+  border-color: rgba(244, 239, 228, 0.2);
+  color: var(--color-ivory);
+}
+
+/* Live autocomplete dropdown — shared by the desktop navbar search and
+   the mobile Cart-row search flyout. Populated dynamically from the
+   /products/search-suggestions JSON endpoint, never hardcoded. */
+.search-suggestions {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  left: 0;
+  right: 0;
+  z-index: 60;
+  background: var(--color-surface);
+  border: var(--border-hairline);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
+  max-height: 22rem;
+  overflow-y: auto;
+}
+.search-suggestions[hidden] { display: none; }
+.search-suggestions--desktop { min-width: 18rem; }
+.search-suggestions__item {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.55rem var(--space-sm);
+  color: var(--color-text-on-ivory);
+  text-decoration: none;
+}
+.search-suggestions__item:hover,
+.search-suggestions__item.is-active { background: var(--color-ivory-dim); }
+.search-suggestions__thumb {
+  width: 2.4rem;
+  height: 2.4rem;
+  flex-shrink: 0;
+  background: var(--color-ivory-dim);
+  object-fit: cover;
+}
+.search-suggestions__body { min-width: 0; flex: 1; }
+.search-suggestions__name {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.search-suggestions__meta {
+  font-size: var(--fs-xs);
+  color: var(--color-text-muted-on-ivory);
+}
+.search-suggestions__empty {
+  padding: var(--space-sm);
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted-on-ivory);
+  text-align: center;
+}
+
+/* ==========================================================================
+   Hero
+   ========================================================================== */
+.hero {
+  position: relative;
+  background: var(--color-black);
+  color: var(--color-text-on-black);
+  overflow: hidden;
+}
+.hero__inner {
+  position: relative;
+  z-index: 2;
+  padding-block: clamp(1.5rem, 5vw, var(--space-lg)) var(--space-lg);
+}
+.hero__content { max-width: 640px; }
+.hero__headline {
+  font-size: clamp(2.4rem, 6vw, 4.4rem);
+  line-height: 1.04;
+}
+.hero__actions {
+  display: flex;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+  margin-top: var(--space-lg);
+}
+
+/* Mobile/tablet (<900px): the image is a normal-flow banner that sits
+   BELOW the text — text is always readable immediately (no image load
+   dependency, nothing ever overlaps it), and a 16:9 crop close to the
+   source image's own aspect ratio means the whole bottle cluster stays
+   visible without awkward cropping. */
+.hero__media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--color-black-soft);
+}
+.hero__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 64% 38%;
+  display: block;
+}
+/* Mobile/tablet only: fades the top of the image into the same black as
+   the text block above it, so the hero reads as one continuous component
+   instead of a text card sitting on top of a separate photo. */
+.hero__media::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 42%;
+  background: linear-gradient(to bottom, var(--color-black) 0%, rgba(21, 19, 15, 0) 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+@media (min-width: 900px) {
+  .hero__inner { padding-block: var(--space-2xl) calc(var(--space-2xl) + 2rem); min-height: 34rem; display: flex; align-items: center; }
+
+  /* Desktop/large tablet: the image becomes a full-bleed background
+     behind the text, with a left-to-right dark scrim so the copy stays
+     readable while the bottles on the right stay vivid and undarkened. */
+  .hero__media {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    aspect-ratio: auto;
+  }
+  .hero__media::before { display: none; }
+  .hero__media::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      100deg,
+      rgba(21, 19, 15, 0.94) 0%,
+      rgba(21, 19, 15, 0.86) 28%,
+      rgba(21, 19, 15, 0.5) 46%,
+      rgba(21, 19, 15, 0.12) 62%,
+      rgba(21, 19, 15, 0) 78%
+    );
+  }
+  .hero__media img { object-position: 78% 38%; }
+}
+
+@media (min-width: 1280px) {
+  .hero__inner { min-height: 38rem; }
+}
+
+/* ==========================================================================
+   Category showcase
+   ========================================================================== */
+/* Below 720px: a horizontal scroll-snap carousel — never stacked
+   vertically. Cards are sized so the next one peeks in at the edge
+   (obviously more content to scroll to), and native touch/trackpad
+   scrolling handles the swipe with no JS. At 720px+ it becomes the
+   original balanced 3-column grid, since all three cards already fit
+   the row comfortably there. */
+.category-showcase {
+  display: flex;
+  gap: var(--space-md);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 0.4rem;
+  margin-bottom: -0.4rem;
+  scrollbar-width: thin;
+}
+.category-showcase .category-tile {
+  flex: 0 0 78%;
+  scroll-snap-align: start;
+}
+@media (min-width: 480px) {
+  .category-showcase .category-tile { flex-basis: 62%; }
+}
+@media (min-width: 720px) {
+  .category-showcase {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    overflow-x: visible;
+  }
+  .category-showcase .category-tile { flex-basis: auto; }
+}
+.category-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  aspect-ratio: 3 / 4;
+  background: var(--color-black);
+  color: var(--color-ivory);
+  padding: var(--space-md);
+  overflow: hidden;
+  border: 1px solid transparent;
+  transition: border-color var(--transition-base);
+}
+.category-tile:hover { border-color: var(--color-gold); }
+.category-tile img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.75;
+  transition: transform var(--transition-base);
+}
+.category-tile:hover img { transform: scale(1.04); }
+.category-tile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(21,19,15,0.05) 40%, rgba(21,19,15,0.85) 100%);
+}
+.category-tile__name {
+  position: relative;
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+}
+.category-tile__cta {
+  position: relative;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.1em;
+  color: var(--color-gold-soft);
+  margin-top: 0.3rem;
+}
+
+/* ==========================================================================
+   Men / Women collection showcase (homepage)
+   ========================================================================== */
+.gender-showcase {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-md);
+}
+@media (min-width: 640px) {
+  .gender-showcase { grid-template-columns: repeat(2, 1fr); }
+}
+.gender-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  aspect-ratio: 16 / 9;
+  background: linear-gradient(135deg, var(--color-black) 0%, #2a2317 100%);
+  color: var(--color-ivory);
+  border: 1px solid rgba(244, 239, 228, 0.15);
+  text-align: center;
+  transition: border-color var(--transition-base);
+}
+.gender-tile:hover { border-color: var(--color-gold); }
+.gender-tile__name {
+  font-family: var(--font-display);
+  font-size: var(--fs-2xl, 2.2rem);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.gender-tile__cta {
+  font-size: var(--fs-xs);
+  letter-spacing: 0.1em;
+  color: var(--color-gold-soft);
+}
+.gender-tile--soon { cursor: default; opacity: 0.75; }
+.gender-tile--soon:hover { border-color: rgba(244, 239, 228, 0.15); }
+.gender-tile--soon .gender-tile__cta { color: var(--color-text-muted-on-black); font-style: italic; }
+
+/* ==========================================================================
+   Brand story (editorial split)
+   ========================================================================== */
+.brand-story {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-xl);
+  align-items: center;
+}
+@media (min-width: 860px) {
+  .brand-story { grid-template-columns: 0.9fr 1.1fr; }
+}
+.brand-story__frame {
+  aspect-ratio: 1 / 1;
+  border: 1px solid var(--color-ivory-dim);
+  background: var(--color-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.brand-story__frame img { width: 100%; height: 100%; object-fit: cover; }
+.brand-story__monogram {
+  font-family: var(--font-display);
+  font-size: 5rem;
+  color: var(--color-gold-soft);
+}
+.brand-story__body p { margin-bottom: var(--space-sm); }
+
+/* ==========================================================================
+   Why NOOZAIB (trust points)
+   ========================================================================== */
+.trust-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-lg);
+}
+@media (min-width: 780px) {
+  .trust-grid { grid-template-columns: repeat(4, 1fr); }
+}
+.trust-item { text-align: left; color: var(--color-text-on-ivory); }
+.trust-item__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  color: var(--color-gold);
+  margin-bottom: var(--space-sm);
+}
+.trust-item__icon svg { width: 100%; height: 100%; }
+.trust-item__title {
+  font-family: var(--font-display);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  margin-bottom: 0.2rem;
+  color: var(--color-text-on-ivory);
+}
+.trust-item__text {
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted-on-ivory);
+}
+
+/* ==========================================================================
+   Final CTA band
+   ========================================================================== */
+.cta-band {
+  text-align: center;
+  padding-block: var(--space-2xl);
+}
+.cta-band .h-display { max-width: 40ch; margin-inline: auto; }
+
+/* ==========================================================================
+   Filter / sort bar (shop + category pages)
+   ========================================================================== */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-lg);
+  padding-bottom: var(--space-md);
+  border-bottom: var(--border-hairline);
+}
+.filter-bar__pills {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.filter-bar__controls {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.filter-bar__controls .form-control {
+  width: auto;
+  padding: 0.55rem 0.8rem;
+  font-size: var(--fs-sm);
+}
+.filter-bar__count {
+  font-size: var(--fs-xs);
+  color: var(--color-text-muted-on-ivory);
+}
+
+/* Quick add-to-cart row inside product card */
+/* One primary action per card (Add to Cart / Sold Out) — "View" was
+   removed as a separate button since the image and title already link to
+   the product page; a single full-width action reads as more premium and,
+   critically, never has to share half the card's width, which is what
+   made "Add to Cart" wrap to two lines and blow out the row height on
+   narrow screens. */
+.product-card__actions { margin-top: var(--space-sm); }
+.product-card__actions form { width: 100%; }
+.btn--card {
+  padding-block: 0.65rem;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.02em;
+}
+.product-card__soldout {
+  background: var(--color-ivory-dim);
+  color: var(--color-text-muted-on-ivory);
+  cursor: default;
+}
+
+/* ==========================================================================
+   WhatsApp floating button + ripple (CSS-only animation)
+   ========================================================================== */
+.whatsapp-float {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 60;
+  width: 56px;
+  height: 56px;
+}
+.whatsapp-float__ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid #25D366;
+  opacity: 0;
+  /* Decorative only: the ripple scales to 1.9x, and without this its
+     enlarged box intercepts taps meant for controls underneath. */
+  pointer-events: none;
+  animation: whatsapp-ripple 2.6s ease-out infinite;
+}
+.whatsapp-float__ring--delay { animation-delay: 1.3s; }
+
+@keyframes whatsapp-ripple {
+  0%   { transform: scale(1);   opacity: 0.55; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+
+.whatsapp-float__button {
+  position: relative;
+  z-index: 1;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #25D366;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  transition: transform var(--transition-fast);
+}
+.whatsapp-float__button:hover { transform: scale(1.06); }
+.whatsapp-float__button svg { width: 30px; height: 30px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .whatsapp-float__ring { animation: none; display: none; }
+}
+
+/* Keep the button clear of mobile bottom bars / thumb zones */
+@media (max-width: 480px) {
+  .whatsapp-float { right: 1rem; bottom: 1rem; width: 50px; height: 50px; }
+  .whatsapp-float__button { width: 50px; height: 50px; }
+  .whatsapp-float__button svg { width: 26px; height: 26px; }
+}
+
+/* ==========================================================================
+   Product detail extras
+   ========================================================================== */
+.stock-status { font-size: var(--fs-sm); font-weight: 500; }
+.stock-status--in { color: var(--color-success); }
+.stock-status--out { color: var(--color-error); }
+
+/* Product detail purchase row: price, quantity, Add to Cart, Buy Now.
+   One flex-wrap container reflowed per breakpoint via `order` +
+   `flex-basis` only — no JS, no duplicated markup. Mobile: price+quantity
+   share row 1, the two buttons share row 2 (50/50, balanced). Desktop:
+   price gets its own full-width row, quantity sits with both buttons on
+   the row below (the pre-existing, already-good desktop layout). */
+.product-purchase-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: var(--space-md);
+}
+.product-purchase-row__price { display: flex; align-items: baseline; gap: 0.6rem; }
+.product-purchase-row__price .h-display { margin: 0; }
+
+@media (max-width: 767.98px) {
+  .product-purchase-row__price { order: 1; flex: 1 1 auto; }
+  .product-purchase-row .qty-stepper { order: 2; flex: 0 0 auto; }
+  .product-purchase-row #add-to-cart-form { order: 3; flex: 1 1 calc(50% - 0.375rem); }
+  .product-purchase-row [data-buy-now-form] { order: 4; flex: 1 1 calc(50% - 0.375rem); }
+}
+@media (min-width: 768px) {
+  .product-purchase-row__price { order: 1; flex: 1 1 100%; margin-bottom: 0.2rem; }
+  .product-purchase-row .qty-stepper { order: 2; flex: 0 0 auto; }
+  .product-purchase-row #add-to-cart-form,
+  .product-purchase-row [data-buy-now-form] { order: 3; flex: 0 0 auto; }
+}
+
+.qty-stepper {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--color-ivory-dim);
+  border-radius: var(--radius-sm);
+}
+.qty-stepper button {
+  background: none;
+  border: none;
+  width: 2.4rem;
+  font-size: var(--fs-md);
+}
+.qty-stepper input {
+  width: 3rem;
+  text-align: center;
+  border: none;
+  border-left: 1px solid var(--color-ivory-dim);
+  border-right: 1px solid var(--color-ivory-dim);
+}
+
+.btn--whatsapp {
+  background: #25D366;
+  color: #0b3d20;
+  border-color: #25D366;
+}
+.btn--whatsapp:hover { background: #1ebd5a; }
+
+/* ==========================================================================
+   Cart row
+   ========================================================================== */
+.cart-row {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: var(--space-md);
+  align-items: center;
+  padding: var(--space-md);
+  background: var(--color-surface);
+  border: var(--border-hairline);
+}
+.cart-row__image {
+  width: 72px;
+  height: 90px;
+  background: var(--color-ivory-dim);
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cart-row__image img { width: 100%; height: 100%; object-fit: cover; }
+.cart-row__image span { font-family: var(--font-display); font-size: 1.6rem; color: rgba(169,129,47,0.4); }
+.cart-row__details { display: flex; flex-direction: column; gap: 0.6rem; }
+.cart-row__main { display: flex; justify-content: space-between; gap: var(--space-md); flex-wrap: wrap; }
+.cart-row__controls { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+
+@media (min-width: 640px) {
+  .cart-row { grid-template-columns: 90px 1fr auto auto auto; }
+  .cart-row__main { display: contents; }
+}
+
+/* ==========================================================================
+   Order / stock status badges
+   ========================================================================== */
+.badge--status-pending    { background: var(--color-ivory-dim); color: var(--color-text-on-ivory); }
+.badge--status-confirmed  { background: var(--color-gold); color: var(--color-black); }
+.badge--status-processing { border: 1px solid var(--color-gold); color: var(--color-gold); background: transparent; }
+.badge--status-shipped    { border: 1px solid var(--color-black); color: var(--color-black); background: transparent; }
+.badge--status-delivered  { background: var(--color-success); color: #fff; }
+.badge--status-cancelled  { background: var(--color-error); color: #fff; }
+
+.badge--low-stock { background: #e9c46a; color: #3d2b00; }
+.badge--out-of-stock { background: var(--color-error); color: #fff; }
+
+/* ==========================================================================
+   Admin: form layout + table thumbnails
+   ========================================================================== */
+.admin-form { max-width: 760px; }
+.admin-form .form-row--3 { display: grid; gap: var(--space-md); grid-template-columns: 1fr; }
+@media (min-width: 720px) { .admin-form .form-row--3 { grid-template-columns: 1fr 1fr 1fr; } }
+.admin-form fieldset { border: var(--border-hairline); padding: var(--space-md); margin-bottom: var(--space-md); }
+.admin-form legend { font-family: var(--font-display); font-size: var(--fs-md); padding-inline: 0.4rem; }
+.admin-form .checkbox-row { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem; }
+.admin-form .checkbox-row input { width: auto; }
+.admin-form__current-image { width: 90px; height: 110px; object-fit: cover; border: var(--border-hairline); margin-bottom: 0.5rem; }
+
+.admin-table-thumb {
+  width: 46px;
+  height: 58px;
+  object-fit: cover;
+  background: var(--color-ivory-dim);
+  display: inline-block;
+  vertical-align: middle;
+}
+.admin-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.admin-actions form { display: inline; }
+
+.admin-stat-link { display: block; }
+.admin-stat-link:hover .card { border-color: var(--color-gold); }
+
+.admin-range-tabs { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.admin-range-tabs a {
+  padding: 0.4rem 0.9rem;
+  font-size: var(--fs-xs);
+  border: 1px solid var(--color-ivory-dim);
+  color: var(--color-text-muted-on-ivory);
+}
+.admin-range-tabs a.is-active { background: var(--color-black); color: var(--color-ivory); border-color: var(--color-black); }
+
+.admin-revenue-card {
+  background: var(--color-black);
+  color: var(--color-ivory);
+  padding: var(--space-lg);
+  border: 1px solid rgba(201, 167, 105, 0.35);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-lg);
+  justify-content: space-between;
+  align-items: flex-end;
+}
+.admin-revenue-card .eyebrow { color: var(--color-gold-soft); }
+.admin-revenue-card .h-display { color: var(--color-ivory); }
+.admin-revenue-card__aov { text-align: right; }
+
+.status-chart { display: flex; flex-direction: column; gap: 0.6rem; }
+.status-chart__row { display: grid; grid-template-columns: 90px 1fr 2.5rem; align-items: center; gap: 0.75rem; }
+.status-chart__label { font-size: var(--fs-sm); }
+.status-chart__track { height: 10px; background: var(--color-ivory-dim); border-radius: 999px; overflow: hidden; }
+.status-chart__bar { height: 100%; border-radius: 999px; min-width: 2px; transition: width var(--transition-base); }
+.status-chart__count { font-size: var(--fs-sm); font-weight: 500; text-align: right; }
+
+.admin-dashboard-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-lg);
+  align-items: start;
+}
+@media (min-width: 720px) {
+  .admin-dashboard-grid { grid-template-columns: 1fr 1fr; }
+}
+
+/* Reusable admin data table — replaces the inline-styled <table>s that
+   were scattered across dashboard/orders/products/customers, so every
+   admin table shares the same header, spacing, and row treatment. */
+.admin-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.admin-table th {
+  text-align: left;
+  padding: 0.6rem;
+  border-bottom: var(--border-hairline);
+  color: var(--color-text-muted-on-ivory);
+  font-weight: 500;
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.admin-table td { padding: 0.6rem; border-bottom: var(--border-hairline); vertical-align: middle; }
+.admin-table tbody tr:hover { background: var(--color-ivory-dim); }
+.admin-table tbody tr:last-child td { border-bottom: none; }
+[dir="rtl"] .admin-table th,
+[dir="rtl"] .admin-table td { text-align: right; }
+
+/* Reusable "no data yet" state — always sits inside its card/container,
+   never floats as bare text, and stays visually calm (one muted icon +
+   one line), never overdecorated. */
+.admin-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: var(--space-xl) var(--space-md);
+  color: var(--color-text-muted-on-ivory);
+  text-align: center;
+}
+.admin-empty-state svg { width: 2rem; height: 2rem; opacity: 0.5; }
+.admin-empty-state p { margin: 0; font-size: var(--fs-sm); }
+
+.admin-mini-list { display: flex; flex-direction: column; gap: 1px; background: var(--color-ivory-dim); border: var(--border-hairline); }
+.admin-mini-list a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.7rem var(--space-sm);
+  background: var(--color-surface);
+  font-size: var(--fs-sm);
+}
+.admin-mini-list a:hover { background: var(--color-ivory); }
+
+.order-summary-strip {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1px;
+  background: var(--color-ivory-dim);
+  border: var(--border-hairline);
+}
+@media (min-width: 640px) { .order-summary-strip { grid-template-columns: repeat(4, 1fr); } }
+.order-summary-strip > div { background: var(--color-surface); padding: var(--space-sm) var(--space-md); display: flex; flex-direction: column; gap: 0.2rem; }
+.order-summary-strip span { font-size: var(--fs-xs); color: var(--color-text-muted-on-ivory); }
+.order-summary-strip strong { font-size: var(--fs-md); }
+
+/* ==========================================================================
+   Customer account pages
+   ========================================================================== */
+.auth-card { max-width: 420px; margin-inline: auto; }
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: var(--space-lg) 0;
+  color: var(--color-text-muted-on-ivory);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+}
+.auth-divider::before, .auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--color-ivory-dim);
+}
+
+.auth-oauth-row { display: flex; gap: var(--space-sm); flex-wrap: wrap; }
+.auth-oauth-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+}
+.auth-oauth-btn svg { width: 1.15rem; height: 1.15rem; flex-shrink: 0; }
+@media (max-width: 419.98px) {
+  .auth-oauth-row { flex-direction: column; }
+}
+.auth-forgot-link { font-size: var(--fs-xs); color: var(--color-gold); text-decoration: underline; }
+/* Directly below the password field, aligned left — explicitly left in
+   BOTH English and Urdu/RTL (not a "start"-based flip), per the exact
+   placement requested. */
+.auth-forgot-link--below { display: block; text-align: left; margin-top: 0.5rem; }
+.account-dashboard-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+}
+@media (min-width: 720px) {
+  .account-dashboard-grid { grid-template-columns: 1.4fr 1fr 1fr 1fr; }
+}
+.order-history-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  background: var(--color-surface);
+  border: var(--border-hairline);
+  flex-wrap: wrap;
+}
+
+/* ==========================================================================
+   Reviews & ratings
+   ========================================================================== */
+.rating-stars { color: var(--color-gold); font-size: 1rem; letter-spacing: 0.05em; }
+.rating-summary { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem; flex-wrap: wrap; }
+.rating-summary__text { font-size: var(--fs-xs); color: var(--color-text-muted-on-ivory); }
+.review-card {
+  background: var(--color-surface);
+  border: var(--border-hairline);
+  padding: var(--space-md);
+}
+
+/* ==========================================================================
+   Announcement bar (rotating, CSS-only)
+   ========================================================================== */
+.announcement-bar {
+  /* Warm bronze-charcoal gradient with a fine gold rule: a little more
+     presence than the plain black header, still dark, quiet and premium. */
+  background: linear-gradient(90deg, #2b2113 0%, #4a3a1c 50%, #2b2113 100%);
+  border-bottom: 1px solid var(--color-gold);
+  color: var(--color-ivory);
+  text-align: center;
+  overflow: hidden;
+  position: relative;
+  height: 3.4rem;
+}
+.announcement-bar__track {
+  position: relative;
+  height: 100%;
+}
+.announcement-bar__slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  line-height: 1.25;
+  padding-inline: var(--space-md);
+  font-size: var(--fs-xs);
+  opacity: 0;
+  /* Three permanent messages (welcome offer, free-delivery threshold,
+     parcel-inspection policy) sharing a 15s cycle in even thirds. */
+  animation: announcement-rotate 15s infinite;
+}
+.announcement-bar__slide strong { color: var(--color-gold-soft); letter-spacing: 0.04em; }
+.announcement-bar__headline { font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.03em; color: #f6e9c8; }
+.announcement-bar__subtext { font-size: 0.72rem; color: #d9cba9; }
+.announcement-bar__slide:nth-child(2) { animation-delay: 5s; }
+.announcement-bar__slide:nth-child(3) { animation-delay: 10s; }
+
+@keyframes announcement-rotate {
+  0%   { opacity: 0; }
+  3%   { opacity: 1; }
+  30%  { opacity: 1; }
+  34%  { opacity: 0; }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .announcement-bar__slide { animation: none; opacity: 1; position: static; }
+  .announcement-bar__slide:not(:first-child) { display: none; }
+  .announcement-bar { height: auto; padding-block: 0.5rem; }
+}
+
+/* ==========================================================================
+   Customer order status tracker
+   ========================================================================== */
+.status-tracker {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.25rem;
+  margin: var(--space-md) 0;
+}
+.status-tracker__step {
+  flex: 1;
+  text-align: center;
+  position: relative;
+  font-size: var(--fs-xs);
+  color: var(--color-text-muted-on-ivory);
+}
+.status-tracker__dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--color-ivory-dim);
+  border: 2px solid var(--color-ivory-dim);
+  margin: 0 auto 0.4rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.status-tracker__step::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  left: -50%;
+  width: 100%;
+  height: 2px;
+  background: var(--color-ivory-dim);
+  z-index: 0;
+}
+.status-tracker__step:first-child::before { display: none; }
+.status-tracker__step.is-complete .status-tracker__dot,
+.status-tracker__step.is-current .status-tracker__dot {
+  background: var(--color-gold);
+  border-color: var(--color-gold);
+}
+.status-tracker__step.is-complete::before { background: var(--color-gold); }
+.status-tracker__step.is-current { color: var(--color-text-on-ivory); font-weight: 600; }
+.status-tracker--cancelled {
+  padding: var(--space-md);
+  background: #f6eae7;
+  color: var(--color-error);
+  text-align: center;
+  font-weight: 500;
+  border-radius: var(--radius-sm);
+}
+
+/* ==========================================================================
+   Coupon promotion widget (cart / checkout)
+   ========================================================================== */
+.coupon-promo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+  background: var(--color-black);
+  color: var(--color-ivory);
+  padding: var(--space-md);
+  border: 1px solid rgba(201, 167, 105, 0.35);
+  margin-bottom: var(--space-lg);
+}
+.coupon-promo__text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: var(--fs-sm);
+}
+.coupon-promo__text strong { font-family: var(--font-display); font-size: var(--fs-md); font-weight: 600; }
+.coupon-promo__text span { color: var(--color-text-muted-on-black); }
+.coupon-promo__code {
+  display: inline-block;
+  border: 1px dashed var(--color-gold-soft);
+  color: var(--color-gold-soft);
+  padding: 0.1rem 0.5rem;
+  letter-spacing: 0.05em;
+  font-weight: 600;
+}
+.coupon-promo__copy { flex-shrink: 0; color: var(--color-ivory); border-color: var(--color-ivory-dim); }
+.coupon-promo__copy:hover { background: var(--color-ivory); color: var(--color-black); }
+.coupon-promo__copy.is-copied { background: var(--color-gold); color: var(--color-black); border-color: var(--color-gold); }
+
+/* ==========================================================================
+   Welcome offer (first-order automatic discount)
+   ========================================================================== */
+.welcome-offer-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  background: var(--color-black);
+  color: var(--color-ivory);
+  padding: var(--space-md);
+  border: 1px solid rgba(201, 167, 105, 0.35);
+  margin-bottom: var(--space-lg);
+  font-size: var(--fs-sm);
+}
+.welcome-offer-banner strong { font-family: var(--font-display); font-size: var(--fs-md); font-weight: 600; color: var(--color-gold-soft); }
+.welcome-offer-banner span { color: var(--color-text-muted-on-black); font-size: var(--fs-xs); }
+
+/* Compact, reusable free-delivery line for the product detail page —
+   driven by a global context value, so it needs no per-product markup. */
+.product-detail__free-delivery {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 var(--space-md);
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--color-ivory-dim);
+  background: var(--color-ivory-dim);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--color-text-on-ivory);
+}
+.product-detail__free-delivery svg { width: 1.1rem; height: 1.1rem; flex-shrink: 0; color: var(--color-gold); }
+
+/* Product-specific coupon message — only rendered when Product.active_coupon
+   is set (a coupon actually assigned to this product in Admin). Same
+   compact treatment as the free-delivery line, distinguished by color so
+   it doesn't read as the exact same notice. */
+.product-detail__coupon-promo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 var(--space-md);
+  padding: 0.55rem 0.8rem;
+  border: 1px solid rgba(59, 133, 84, 0.3);
+  background: rgba(59, 133, 84, 0.08);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--color-text-on-ivory);
+}
+.product-detail__coupon-promo svg { width: 1.1rem; height: 1.1rem; flex-shrink: 0; color: var(--color-success); }
+
+/* Cart/checkout free-delivery progress note (see cart.html / checkout.html). */
+.free-delivery-note { font-weight: 500; }
+
+/* ==========================================================================
+   Fragrance discovery grid (homepage)
+   ========================================================================== */
+.discovery-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-sm);
+}
+@media (min-width: 640px) { .discovery-grid { grid-template-columns: repeat(4, 1fr); } }
+.discovery-pill {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: var(--space-md);
+  background: var(--color-surface);
+  border: var(--border-hairline);
+  transition: border-color var(--transition-fast);
+}
+.discovery-pill:hover { border-color: var(--color-gold); }
+.discovery-pill__name { font-family: var(--font-display); font-size: var(--fs-md); font-weight: 600; }
+.discovery-pill__count { font-size: var(--fs-xs); color: var(--color-text-muted-on-ivory); }
+
+/* ==========================================================================
+   Customer testimonials (homepage)
+   ========================================================================== */
+.testimonial-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-md);
+}
+@media (min-width: 720px) { .testimonial-grid { grid-template-columns: repeat(3, 1fr); } }
+.testimonial-card {
+  background: var(--color-page-bg);
+  border: var(--border-hairline);
+  padding: var(--space-md);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.testimonial-card__comment { font-size: var(--fs-sm); margin: 0; flex: 1; }
+.testimonial-card__meta { margin: 0; font-size: var(--fs-xs); color: var(--color-text-muted-on-ivory); }
+.testimonial-card__meta strong { color: var(--color-text-on-ivory); }
+
+/* ==========================================================================
+   Simple content pages (about, shipping, returns, privacy, terms)
+   ========================================================================== */
+.prose { max-width: 72ch; }
+.prose h2 { font-family: var(--font-display); font-size: var(--fs-lg); margin-top: var(--space-lg); }
+.prose p { margin-bottom: var(--space-sm); color: var(--color-text-muted-on-ivory); }
+.prose ul { list-style: disc; padding-left: 1.4rem; margin-bottom: var(--space-sm); }
+.prose li { margin-bottom: 0.3rem; color: var(--color-text-muted-on-ivory); }
+
+/* ==========================================================================
+   Wishlist heart (product cards + PDP)
+   ========================================================================== */
+.wishlist-form { position: absolute; top: var(--space-sm); right: var(--space-sm); z-index: 2; }
+.product-detail-info .wishlist-form { position: static; flex-shrink: 0; }
+.wishlist-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(244, 239, 228, 0.9);
+  color: var(--color-black);
+  transition: transform var(--transition-fast), background var(--transition-fast), color var(--transition-fast);
+}
+.wishlist-btn svg { width: 18px; height: 18px; }
+.wishlist-btn:hover { transform: scale(1.08); }
+.wishlist-btn.is-active { color: var(--color-error); background: var(--color-ivory); }
+.product-detail-info .wishlist-btn { background: var(--color-ivory-dim); }
+
+/* ==========================================================================
+   Product gallery + lightbox (product detail page)
+   ========================================================================== */
+.product-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-xl);
+}
+@media (min-width: 860px) {
+  .product-detail-grid { grid-template-columns: minmax(0, 460px) 1fr; align-items: start; }
+}
+
+.product-gallery { display: flex; flex-direction: column; gap: var(--space-sm); }
+.product-gallery__main {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  background: var(--color-ivory-dim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.product-gallery__main img { width: 100%; height: 100%; object-fit: cover; cursor: zoom-in; }
+.product-gallery__fallback {
+  display: none;
+  font-family: var(--font-display);
+  font-size: 5rem;
+  color: rgba(169, 129, 47, 0.4);
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+}
+.product-gallery__zoom-btn {
+  position: absolute;
+  right: var(--space-sm);
+  bottom: var(--space-sm);
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(244, 239, 228, 0.92);
+  color: var(--color-black);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform var(--transition-fast);
+}
+.product-gallery__zoom-btn:hover { transform: scale(1.08); }
+.product-gallery__zoom-btn svg { width: 18px; height: 18px; }
+
+.product-gallery__thumbs {
+  display: flex;
+  gap: 0.6rem;
+  overflow-x: auto;
+  padding-bottom: 0.2rem;
+}
+.product-gallery__thumb {
+  flex: 0 0 auto;
+  width: 64px;
+  height: 80px;
+  padding: 0;
+  border: 1px solid var(--color-ivory-dim);
+  background: var(--color-ivory-dim);
+  overflow: hidden;
+  transition: border-color var(--transition-fast);
+}
+.product-gallery__thumb img { width: 100%; height: 100%; object-fit: cover; }
+.product-gallery__thumb span { align-items: center; justify-content: center; height: 100%; font-family: var(--font-display); color: rgba(169,129,47,0.4); }
+.product-gallery__thumb.is-active { border-color: var(--color-gold); }
+
+.lightbox {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  background: rgba(21, 19, 15, 0.94);
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-lg);
+}
+.lightbox.is-open { display: flex; }
+.lightbox__image { max-width: 92vw; max-height: 88vh; object-fit: contain; }
+.lightbox__close {
+  position: absolute;
+  top: var(--space-md);
+  right: var(--space-md);
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(244, 239, 228, 0.35);
+  background: transparent;
+  color: var(--color-ivory);
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+/* ==========================================================================
+   Size variants (product detail page)
+   ========================================================================== */
+.size-variants__label { display: block; font-size: var(--fs-xs); color: var(--color-text-muted-on-ivory); margin-bottom: 0.4rem; }
+.size-variants__options { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.size-variants__option {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--color-ivory-dim);
+  background: var(--color-surface);
+  font-size: var(--fs-sm);
+  transition: border-color var(--transition-fast), background var(--transition-fast), color var(--transition-fast);
+}
+.size-variants__option:hover { border-color: var(--color-gold); }
+.size-variants__option.is-active { background: var(--color-black); color: var(--color-ivory); border-color: var(--color-black); }
+
+/* ==========================================================================
+   Product detail "View Full Details" toggle (native <details>) — keeps the
+   page compact by default; description/notes/profile only render into
+   view on demand. Applies uniformly via the shared product_detail.html
+   template, so every current and future product behaves the same way. */
+.product-details-toggle { border-top: var(--border-hairline); padding-top: var(--space-md); }
+.product-details-toggle__summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--color-gold);
+  list-style: none;
+}
+.product-details-toggle__summary::-webkit-details-marker { display: none; }
+.product-details-toggle__chevron { width: 1rem; height: 1rem; transition: transform var(--transition-fast); }
+.product-details-toggle[open] .product-details-toggle__chevron { transform: rotate(180deg); }
+.product-details-toggle__content > div:first-child { margin-top: var(--space-md) !important; }
+
+/* ==========================================================================
+   Fragrance notes pyramid + spec grid (product detail page)
+   ========================================================================== */
+.notes-pyramid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1px;
+  background: var(--color-ivory-dim);
+  border: var(--border-hairline);
+}
+@media (min-width: 560px) {
+  .notes-pyramid { grid-template-columns: repeat(3, 1fr); }
+}
+.notes-pyramid__tier { background: var(--color-surface); padding: var(--space-md); border-top: 2px solid var(--color-gold); }
+.notes-pyramid__label {
+  display: block;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.1em;
+  color: var(--color-gold);
+  margin-bottom: 0.3rem;
+}
+.notes-pyramid__tier p { margin: 0; font-size: var(--fs-sm); }
+
+.spec-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-md) var(--space-lg);
+}
+@media (min-width: 560px) {
+  .spec-grid { grid-template-columns: repeat(4, 1fr); }
+}
+.spec-grid__item { display: flex; flex-direction: column; gap: 0.2rem; }
+.spec-grid__item span { font-size: var(--fs-xs); color: var(--color-text-muted-on-ivory); }
+.spec-grid__item strong { font-size: var(--fs-sm); font-weight: 500; }
+
+/* ==========================================================================
+   Out-of-stock "Notify Me"
+   ========================================================================== */
+.notify-me-card {
+  background: var(--color-ivory-dim);
+  border: 1px solid var(--color-ivory-dim);
+  border-radius: var(--radius-md);
+  padding: var(--space-md);
+  margin-bottom: var(--space-md);
+}
+.notify-me-card__title { font-weight: 600; margin: 0 0 0.2rem; color: var(--color-error); }
+.notify-me-card__text { font-size: var(--fs-sm); color: var(--color-text-muted-on-ivory); margin: 0 0 var(--space-sm); }
+.notify-me-form { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.notify-me-form .form-control { flex: 1; min-width: 180px; }
+.notify-me-form__success { font-size: var(--fs-sm); color: var(--color-success); font-weight: 500; }
+
+/* ==========================================================================
+   Trust strip (PDP / cart / checkout)
+   ========================================================================== */
+.trust-strip {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-sm) var(--space-md);
+  padding: var(--space-md);
+  background: var(--color-surface);
+  border: var(--border-hairline);
+  margin-bottom: var(--space-lg);
+}
+@media (min-width: 640px) {
+  .trust-strip { grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); }
+}
+/* An odd number of items on the 2-column mobile grid: let the last one span. */
+.trust-strip__item:last-child:nth-child(odd) { grid-column: 1 / -1; }
+@media (min-width: 640px) {
+  .trust-strip__item:last-child:nth-child(odd) { grid-column: auto; }
+}
+.trust-strip__item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--fs-xs);
+  color: var(--color-text-muted-on-ivory);
+}
+.trust-strip__item svg { width: 20px; height: 20px; flex-shrink: 0; color: var(--color-gold); }
+
+.trust-strip--compact {
+  grid-template-columns: repeat(2, 1fr);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--color-ivory-dim);
+  border: none;
+}
+@media (min-width: 720px) {
+  .trust-strip--compact { grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); }
+}
+.trust-strip__footnote {
+  font-size: var(--fs-xs);
+  color: var(--color-text-muted-on-ivory);
+  margin: -0.6rem 0 var(--space-lg);
+}
+
+/* ==========================================================================
+   Cart drawer (mini-cart)
+   ========================================================================== */
+.cart-drawer {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  visibility: hidden;
+}
+.cart-drawer.is-open { visibility: visible; }
+.cart-drawer__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(21, 19, 15, 0.5);
+  opacity: 0;
+  transition: opacity var(--transition-base);
+}
+.cart-drawer.is-open .cart-drawer__backdrop { opacity: 1; }
+.cart-drawer__panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(420px, 100%);
+  background: var(--color-page-bg);
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  transition: transform var(--transition-base);
+  box-shadow: -8px 0 24px rgba(21, 19, 15, 0.18);
+}
+.cart-drawer.is-open .cart-drawer__panel { transform: translateX(0); }
+.cart-drawer__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-md);
+  border-bottom: var(--border-hairline);
+}
+.cart-drawer__header .h-display { margin: 0; }
+.cart-drawer__close { background: none; border: none; font-size: 1.8rem; line-height: 1; color: var(--color-text-on-ivory); }
+.cart-drawer__body { flex: 1; overflow-y: auto; padding: var(--space-md); display: flex; flex-direction: column; gap: var(--space-md); }
+.cart-drawer__empty { text-align: center; color: var(--color-text-muted-on-ivory); margin-top: var(--space-xl); }
+.cart-drawer__item { display: grid; grid-template-columns: 56px 1fr; gap: var(--space-sm); }
+.cart-drawer__item-image { width: 56px; height: 70px; background: var(--color-ivory-dim); overflow: hidden; position: relative; }
+.cart-drawer__item-image img { width: 100%; height: 100%; object-fit: cover; }
+.cart-drawer__item-fallback {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  color: rgba(169, 129, 47, 0.4);
+}
+.cart-drawer__item-name { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: var(--fs-sm); }
+.cart-drawer__item-meta { margin: 0.15rem 0; font-size: var(--fs-xs); color: var(--color-text-muted-on-ivory); }
+.cart-drawer__item-price { margin: 0; font-size: var(--fs-sm); font-weight: 500; }
+.cart-drawer__footer { padding: var(--space-md); border-top: var(--border-hairline); background: var(--color-surface); }
+.cart-drawer__subtotal-row { margin-bottom: var(--space-sm); font-size: var(--fs-md); }
+
+@media (prefers-reduced-motion: reduce) {
+  .cart-drawer__panel, .cart-drawer__backdrop { transition: none; }
+}
+
+/* ==========================================================================
+   Premium cart page
+   ========================================================================== */
+.cart-grid { display: grid; grid-template-columns: 1fr; gap: var(--space-xl); align-items: start; }
+@media (min-width: 900px) {
+  .cart-grid { grid-template-columns: 1.7fr 1fr; }
+}
+.cart-summary { display: flex; flex-direction: column; gap: var(--space-md); position: sticky; top: calc(var(--space-md) + 70px); }
+
+.cart-row {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: var(--space-md);
+  align-items: center;
+  padding: var(--space-md);
+  background: var(--color-surface);
+  border: var(--border-hairline);
+}
+.cart-row__image {
+  display: block;
+  width: 72px;
+  height: 90px;
+  background: var(--color-ivory-dim);
+  overflow: hidden;
+  position: relative;
+}
+.cart-row__image img { width: 100%; height: 100%; object-fit: cover; }
+.cart-row__image span { display: none; align-items: center; justify-content: center; height: 100%; font-family: var(--font-display); font-size: 1.6rem; color: rgba(169,129,47,0.4); }
+.cart-row__details { display: flex; flex-direction: column; gap: 0.4rem; }
+.cart-row__main { display: flex; justify-content: space-between; gap: var(--space-md); flex-wrap: wrap; grid-column: 1 / -1; }
+.cart-row__controls { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; grid-column: 1 / -1; }
+.cart-row__subtotal { font-weight: 600; grid-column: 1 / -1; text-align: right; }
+.cart-row__remove {
+  grid-column: 1 / -1;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: none;
+  border: none;
+  color: var(--color-text-muted-on-ivory);
+  padding: 0.3rem;
+  transition: color var(--transition-fast);
+}
+.cart-row__remove:hover { color: var(--color-error); }
+.cart-row__remove svg { width: 18px; height: 18px; }
+
+@media (min-width: 640px) {
+  .cart-row { grid-template-columns: 90px 1fr auto auto auto; }
+  .cart-row__main { display: contents; }
+  .cart-row__controls { display: contents; }
+  .cart-row__controls .qty-stepper { grid-column: auto; }
+  .cart-row__controls button[type="submit"] { grid-column: auto; }
+  .cart-row__subtotal { grid-column: auto; min-width: 100px; }
+  .cart-row__remove { grid-column: auto; }
+}
+
+.qty-stepper--sm { transform: scale(0.92); transform-origin: left center; }
+
+.empty-state--cart { padding-block: var(--space-xl); }
+.empty-state__icon { width: 64px; height: 64px; color: var(--color-gold-soft); margin-bottom: var(--space-md); }
+
+/* ==========================================================================
+   Account sub-nav
+   ========================================================================== */
+.account-nav {
+  display: flex;
+  gap: var(--space-md);
+  border-bottom: var(--border-hairline);
+  padding-bottom: var(--space-sm);
+  margin-bottom: var(--space-lg);
+  flex-wrap: wrap;
+}
+.account-nav a { font-size: var(--fs-sm); color: var(--color-text-muted-on-ivory); padding-bottom: 0.4rem; border-bottom: 2px solid transparent; }
+.account-nav .link-button { font-size: var(--fs-sm); color: var(--color-text-muted-on-ivory); padding-bottom: 0.4rem; border-bottom: 2px solid transparent; }
+.account-nav .link-button:hover { color: var(--color-text-on-ivory); }
+.account-nav a:hover { color: var(--color-text-on-ivory); }
+.account-nav a.is-active { color: var(--color-text-on-ivory); border-color: var(--color-gold); font-weight: 500; }
+
+/* ==========================================================================
+   Admin gallery thumbnails
+   ========================================================================== */
+.admin-gallery-thumb { position: relative; width: 84px; height: 104px; }
+.admin-gallery-thumb img { width: 100%; height: 100%; object-fit: cover; border: var(--border-hairline); }
+.admin-gallery-thumb form { position: absolute; top: -8px; right: -8px; margin: 0; }
+.admin-gallery-thumb button {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--color-ivory-dim);
+  background: var(--color-surface);
+  color: var(--color-error);
+  line-height: 1;
+  font-size: 0.9rem;
+}
+
+/* ==========================================================================
+   First-visit language modal
+   ========================================================================== */
+.language-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-md);
+}
+.language-modal[hidden] { display: none; }
+.language-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(21, 19, 15, 0.72);
+}
+.language-modal__panel {
+  position: relative;
+  background: var(--color-surface);
+  color: var(--color-text-on-ivory);
+  border: 1px solid var(--color-gold);
+  padding: var(--space-xl) var(--space-lg);
+  max-width: 380px;
+  width: 100%;
+  text-align: center;
+}
+.language-modal__title {
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  margin: 0 0 var(--space-lg);
+}
+.language-modal__options { display: flex; gap: var(--space-sm); justify-content: center; flex-wrap: wrap; }
+.language-modal__options form { margin: 0; }
+.language-modal__options button {
+  padding: 0.7rem 1.6rem;
+  border: 1px solid var(--color-gold);
+  background: none;
+  color: var(--color-text-on-ivory);
+  font-family: var(--font-body);
+  font-size: var(--fs-md);
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+.language-modal__options button:hover { background: var(--color-gold); color: var(--color-black); }
+
+/* ==========================================================================
+   Urdu support — CONTROLLED RTL.
+   The page layout is ALWAYS left-to-right (<html dir="ltr">), so every
+   component — product cards, badges (NEW / discount %), the heart button,
+   prices, cart, checkout, navbar, footer — sits in exactly the same place
+   in English and Urdu. Only actual text runs get right-to-left treatment:
+   main.js marks text elements dir="auto" (so Urdu paragraphs/labels read
+   and align right-to-left while English, numbers and Rs. amounts stay
+   LTR), and unicode-bidi: plaintext handles short inline strings.
+   ========================================================================== */
+html[lang="ur"] body { line-height: 1.85; }
+html[lang="ur"] :is(p, h1, h2, h3, h4, h5, h6, li, label, legend, td, th, dt, dd, span, small, a, button, summary) {
+  unicode-bidi: plaintext;
+}
+/* Numbers, prices, percentages, badges and icon-only controls never reorder. */
+html[lang="ur"] :is(.price, .product-card__price, .badge, .product-card__badges, .navbar__cart-count,
+  .wishlist-btn, [data-wishlist-btn], .product-card__badges *, [class*="price"], [class*="badge"]) {
+  unicode-bidi: isolate;
+  direction: ltr;
+}
+html[lang="ur"] input, html[lang="ur"] textarea { unicode-bidi: plaintext; }
+
+
+/* ==========================================================================
+   Language modal (close button, bilingual title) + notification prompt
+   ========================================================================== */
+.language-modal__panel { padding-top: calc(var(--space-xl) + 0.4rem); }
+.language-modal__close,
+.push-prompt__close {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  width: 44px;
+  height: 44px;
+  border: none;
+  background: none;
+  color: inherit;
+  font-size: 1.8rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.7;
+}
+.language-modal__close:hover,
+.push-prompt__close:hover { opacity: 1; }
+.language-modal__title-ur { display: block; margin-top: 0.35rem; font-size: var(--fs-md); color: var(--color-text-muted-on-ivory); }
+/* Big, thumb-friendly choices, stacked on narrow screens. */
+.language-modal__options form { flex: 1 1 8rem; }
+.language-modal__options button { width: 100%; min-height: 52px; }
+
+.push-prompt {
+  position: fixed;
+  left: 0.75rem;
+  bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  z-index: 150; /* above the WhatsApp button (60), below the language modal (200) */
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  width: min(30rem, calc(100% - 1.5rem));
+  padding: 0.9rem 2.9rem 0.9rem 1rem;
+  background: var(--color-black);
+  color: var(--color-ivory);
+  border: 1px solid var(--color-gold);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+}
+.push-prompt[hidden] { display: none; }
+.push-prompt__icon { width: 26px; height: 26px; flex-shrink: 0; color: var(--color-gold-soft); margin-top: 0.1rem; }
+.push-prompt__body { display: flex; flex-direction: column; gap: 0.2rem; font-size: var(--fs-sm); min-width: 0; }
+.push-prompt__body strong { font-family: var(--font-display); font-size: var(--fs-md); }
+.push-prompt__body span { color: var(--color-text-muted-on-black); }
+.push-prompt__actions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem; }
+.push-prompt__actions[hidden] { display: none; }
+.push-prompt__actions button {
+  min-height: 44px;
+  padding: 0.4rem 1rem;
+  font-size: var(--fs-sm);
+  border: 1px solid var(--color-gold);
+  cursor: pointer;
+}
+.push-prompt__enable { background: var(--color-gold); color: var(--color-black); }
+.push-prompt__later { background: none; color: var(--color-ivory); }
+.push-prompt__close { color: var(--color-ivory); }
+
+/* While the prompt is visible, lift the WhatsApp button above it so the two
+   never overlap (the prompt's measured height is set by main.js). */
+.whatsapp-float { bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px)); transition: bottom 200ms ease; }
+body.has-push-prompt .whatsapp-float { bottom: calc(var(--push-prompt-h, 0px) + 1.5rem + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 480px) {
+  .whatsapp-float { bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
+  body.has-push-prompt .whatsapp-float { bottom: calc(var(--push-prompt-h, 0px) + 1.4rem + env(safe-area-inset-bottom, 0px)); }
+}
+
+
+/* ==========================================================================
+   Storefront menu button: hamburger -> X (CSS only, driven by the existing
+   aria-expanded state that main.js already toggles for the menu).
+   ========================================================================== */
+.navbar__toggle:has(.navbar__toggle-icon) {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+}
+.navbar__toggle-icon {
+  position: relative;
+  display: block;
+  width: 22px;
+  height: 16px;
+}
+.navbar__toggle-icon span {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 1.5px;
+  background: currentColor;
+  border-radius: 2px;
+  transition: transform 260ms cubic-bezier(0.4, 0, 0.2, 1), opacity 160ms ease, top 260ms cubic-bezier(0.4, 0, 0.2, 1), background-color 200ms ease;
+}
+.navbar__toggle-icon span:nth-child(1) { top: 0; }
+.navbar__toggle-icon span:nth-child(2) { top: 7.25px; }
+.navbar__toggle-icon span:nth-child(3) { top: 14.5px; }
+.navbar__toggle[aria-expanded="true"] { color: var(--color-gold-soft); }
+.navbar__toggle[aria-expanded="true"] .navbar__toggle-icon span:nth-child(1) { top: 7.25px; transform: rotate(45deg); }
+.navbar__toggle[aria-expanded="true"] .navbar__toggle-icon span:nth-child(2) { opacity: 0; transform: scaleX(0.2); }
+.navbar__toggle[aria-expanded="true"] .navbar__toggle-icon span:nth-child(3) { top: 7.25px; transform: rotate(-45deg); }
+@media (prefers-reduced-motion: reduce) {
+  .navbar__toggle-icon span { transition: none; }
+}
+
+/* POST-only actions (logout) rendered as a link-looking button inside a form */
+.inline-form { display: inline; margin: 0; }
+.link-button { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: inherit; }

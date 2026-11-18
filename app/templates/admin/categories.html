@@ -1,0 +1,60 @@
+{% extends "admin/base.html" %}
+
+{% block admin_content %}
+<div class="flex-between mb-lg" style="flex-wrap: wrap; gap: 1rem;">
+  <h1 class="h-display h-2">Categories ({{ categories|length }})</h1>
+  <a href="{{ url_for('admin.new_category') }}" class="btn btn--primary">+ Add Category</a>
+</div>
+
+<div class="card">
+{% if categories %}
+<div style="overflow-x: auto;">
+  <table class="admin-table">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Slug</th>
+        <th>Products</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for category in categories %}
+      <tr>
+        <td><strong>{{ category.name }}</strong></td>
+        <td style="color: var(--color-text-muted-on-ivory);">/{{ category.slug }}</td>
+        <td>{{ category.products.count() }}</td>
+        <td>
+          <span class="badge {{ 'badge--gold' if category.is_active else 'badge--muted' }}">
+            {{ "Active" if category.is_active else "Inactive" }}
+          </span>
+        </td>
+        <td>
+          <div class="admin-actions">
+            <a href="{{ url_for('admin.edit_category', category_id=category.id) }}" class="btn btn--outline btn--sm">Edit</a>
+            {% if category.products.count() %}
+              <span class="btn btn--sm" style="background:none; color: var(--color-text-muted-on-ivory); cursor: default;"
+                    title="Move or delete this category's products first">Delete</span>
+            {% else %}
+              <form action="{{ url_for('admin.delete_category', category_id=category.id) }}" method="POST"
+                    data-confirm="Delete category {{ category.name }}?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn--sm" style="background:none; color: var(--color-error);">Delete</button>
+              </form>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+  <div class="admin-empty-state">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    <p>No categories yet. <a href="{{ url_for('admin.new_category') }}">Add your first category</a>.</p>
+  </div>
+{% endif %}
+</div>
+{% endblock %}

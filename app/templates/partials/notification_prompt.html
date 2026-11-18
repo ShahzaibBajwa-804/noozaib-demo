@@ -1,0 +1,18 @@
+{# Opt-in banner for browser notifications. Hidden by default; main.js shows
+   it ~10s after load, only when the browser supports Web Push, the VAPID
+   public key is configured, permission is still undecided, and the visitor
+   hasn't dismissed it recently. #}
+{% if vapid_public_key %}
+<div class="push-prompt" data-push-prompt role="dialog" aria-labelledby="push-prompt-title" hidden>
+  <svg class="push-prompt__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6Z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>
+  <div class="push-prompt__body">
+    <strong id="push-prompt-title">{{ t("Stay Updated") }}</strong>
+    <span data-push-prompt-text>{{ t("Get notified about new launches, offers and special discounts.") }}</span>
+    <div class="push-prompt__actions">
+      <button type="button" class="push-prompt__enable" data-push-enable>{{ t("Enable Notifications") }}</button>
+      <button type="button" class="push-prompt__later" data-push-later>{{ t("Not Now") }}</button>
+    </div>
+  </div>
+  <button type="button" class="push-prompt__close" data-push-close aria-label="{{ t('Close') }}">&times;</button>
+</div>
+{% endif %}

@@ -1,0 +1,54 @@
+{% extends "admin/base.html" %}
+
+{% block admin_content %}
+<div class="flex-between mb-lg" style="flex-wrap: wrap; gap: 1rem;">
+  <h1 class="h-display h-2">Admin Users ({{ admins|length }})</h1>
+  <a href="{{ url_for('admin.new_admin_user') }}" class="btn btn--primary">+ Add Admin</a>
+</div>
+
+<div class="card">
+<div style="overflow-x: auto;">
+  <table class="admin-table">
+    <thead>
+      <tr>
+        <th>Username</th>
+        <th>Email</th>
+        <th>Created</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for admin_user in admins %}
+      <tr>
+        <td>
+          <strong>{{ admin_user.username }}</strong>
+          {% if admin_user.id == current_user.id %}<span style="color: var(--color-text-muted-on-ivory);"> (you)</span>{% endif %}
+        </td>
+        <td>{{ admin_user.email }}</td>
+        <td>{{ admin_user.created_at.strftime("%d %b %Y") }}</td>
+        <td>
+          <span class="badge {{ 'badge--gold' if admin_user.is_active else 'badge--muted' }}">
+            {{ "Active" if admin_user.is_active else "Deactivated" }}
+          </span>
+        </td>
+        <td>
+          <div class="admin-actions">
+            <a href="{{ url_for('admin.reset_admin_password', user_id=admin_user.id) }}" class="btn btn--outline btn--sm">Reset Password</a>
+            <form action="{{ url_for('admin.toggle_admin_active', user_id=admin_user.id) }}" method="POST"
+                  data-confirm="{{ 'Deactivate' if admin_user.is_active else 'Reactivate' }} {{ admin_user.username }}?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn--outline btn--sm">{{ "Deactivate" if admin_user.is_active else "Activate" }}</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+</div>
+<p style="font-size: var(--fs-xs); color: var(--color-text-muted-on-ivory); margin-top: var(--space-md);">
+  The last active admin account can't be deactivated, so the store can never be locked out of its own admin panel.
+</p>
+{% endblock %}

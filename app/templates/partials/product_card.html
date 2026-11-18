@@ -1,0 +1,79 @@
+<div class="product-card">
+  <div class="product-card__image">
+    <a href="{{ url_for('products.product_detail', slug=product.slug) }}" class="product-card__image-link" aria-label="{{ product.name }}">
+      {% if product.display_image %}
+        <img src="{{ url_for('static', filename='images/' ~ product.display_image) }}" alt="{{ product.name }}" loading="lazy"
+             class="product-card__image-primary"
+             data-onerror="hide-show-next-flex">
+      {% endif %}
+      <span class="product-card__image-fallback" style="{{ 'display:flex;' if not product.display_image else '' }}">N</span>
+      {% if product.gallery|length > 1 %}
+        <img src="{{ url_for('static', filename='images/' ~ product.gallery[1]) }}" alt="" loading="lazy" aria-hidden="true"
+             class="product-card__image-hover">
+      {% endif %}
+    </a>
+
+    {# Independent top-left zone: never positioned relative to, or
+       constrained by, the wishlist control — safe for any number of
+       badges, in any combination, on any future product. #}
+    <div class="product-card__badges">
+      {% if not product.in_stock %}
+        <span class="badge badge--out-of-stock">{{ t("Out of Stock") }}</span>
+      {% else %}
+        {% if product.is_new %}<span class="badge badge--gold">{{ t("New") }}</span>{% endif %}
+        {% if product.is_on_sale %}<span class="badge badge--outline">-{{ product.discount_percent }}%</span>{% endif %}
+      {% endif %}
+      {# Only ever rendered when a coupon has actually been assigned to
+         THIS product in Admin — never a generic/global coupon message,
+         and never shown on a product with no coupon assigned. #}
+      {% set product_coupon = product.active_coupon %}
+      {% if product_coupon %}
+        <span class="badge badge--coupon">
+          {% if product_coupon.discount_type == "percent" %}{{ product_coupon.discount_value|int }}% {{ t("OFF") }}{% else %}{{ currency_symbol }} {{ "{:,.0f}".format(product_coupon.discount_value) }} {{ t("OFF") }}{% endif %}
+        </span>
+      {% endif %}
+    </div>
+
+    {# Independent top-right zone. #}
+    {% include "partials/wishlist_button.html" %}
+  </div>
+
+  <div class="product-card__body">
+    <div class="product-card__category">{{ product.category.name }}</div>
+    <h3 class="product-card__name">
+      <a href="{{ url_for('products.product_detail', slug=product.slug) }}">{{ product.name }}</a>
+    </h3>
+
+    {# Card-level details/description are intentionally NOT shown here —
+       the card stays clean (Category / Name / View / Price / Add to
+       Cart) and the full description, notes, profile, rating and stock
+       detail live on the product-detail page behind "View". Driven
+       entirely by this shared partial, so every current and future
+       product automatically gets the same clean structure. #}
+    <a href="{{ url_for('products.product_detail', slug=product.slug) }}" class="product-card__view-link">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1.5 12S5 5 12 5s10.5 7 10.5 7-3.5 7-10.5 7S1.5 12 1.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+      <span>{{ t("View") }}</span>
+    </a>
+
+    {# Catalog/card price is intentionally the current price ONLY — no
+       strikethrough original price here. The original price still shows
+       on the product-detail page; the discount/sale data itself, the
+       badge, and the backend pricing logic are all untouched. #}
+    <div class="product-card__price-row">
+      <span class="product-card__price">{{ currency_symbol }} {{ "{:,.0f}".format(product.price) }}</span>
+    </div>
+
+    <div class="product-card__actions">
+      {% if product.in_stock %}
+        <form action="{{ url_for('cart.add_to_cart') }}" method="POST" class="js-ajax-add-to-cart">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="product_id" value="{{ product.id }}">
+          <input type="hidden" name="quantity" value="1">
+          <button type="submit" class="btn btn--primary btn--card btn--block">{{ t("Add to Cart") }}</button>
+        </form>
+      {% else %}
+        <span class="btn btn--card btn--block product-card__soldout">{{ t("Sold Out") }}</span>
+      {% endif %}
+    </div>
+  </div>
+</div>

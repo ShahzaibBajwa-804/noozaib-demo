@@ -1,0 +1,42 @@
+{# Slide-in mini-cart drawer. Included once in base.html so it's available
+   site-wide — the add-to-cart AJAX handler and the navbar cart link both
+   populate it via JS from JSON (see static/js/main.js). Markup here is just
+   the empty shell + a <template> for one item row; nothing renders without
+   JS filling it in, and the drawer stays inert (display:none via
+   aria-hidden + CSS) until JS opens it. #}
+<div class="cart-drawer" data-cart-drawer aria-hidden="true">
+  <div class="cart-drawer__backdrop" data-cart-drawer-close></div>
+  <aside class="cart-drawer__panel" role="dialog" aria-modal="true" aria-label="Your bag">
+    <header class="cart-drawer__header">
+      <h2 class="h-display h-3">{{ t("Your Bag") }}</h2>
+      <button type="button" class="cart-drawer__close" data-cart-drawer-close aria-label="Close bag">&times;</button>
+    </header>
+
+    <div class="cart-drawer__body" data-cart-drawer-body>
+      <p class="cart-drawer__empty">{{ t("Your bag is empty.") }}</p>
+    </div>
+
+    <footer class="cart-drawer__footer" data-cart-drawer-footer hidden>
+      <div class="flex-between cart-drawer__subtotal-row">
+        <span>{{ t("Subtotal") }}</span>
+        <strong data-cart-drawer-subtotal></strong>
+      </div>
+      <a href="{{ url_for('checkout.checkout') }}" class="btn btn--primary btn--block">{{ t("Checkout") }}</a>
+      <a href="{{ url_for('cart.view_cart') }}" class="btn btn--outline btn--block mt-sm">{{ t("View Cart") }}</a>
+    </footer>
+  </aside>
+</div>
+
+<template data-cart-drawer-item-template>
+  <div class="cart-drawer__item">
+    <div class="cart-drawer__item-image">
+      <img data-image alt="" data-onerror="hide-show-next-flex">
+      <span class="cart-drawer__item-fallback">N</span>
+    </div>
+    <div class="cart-drawer__item-body">
+      <p class="cart-drawer__item-name" data-name></p>
+      <p class="cart-drawer__item-meta" data-meta></p>
+      <p class="cart-drawer__item-price" data-price></p>
+    </div>
+  </div>
+</template>

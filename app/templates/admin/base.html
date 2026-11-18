@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{{ page_title or "Admin | NOOZAIB FRAGRANCES" }}{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="navbar">
+    <div class="container navbar__inner">
+      <a href="{{ url_for('admin.dashboard') }}" class="navbar__logo">NOOZAIB <span>ADMIN</span></a>
+      {% if current_user.is_authenticated and current_user.is_admin %}
+        <nav class="navbar__links admin-navbar__links">
+          <a href="{{ url_for('admin.dashboard') }}" class="{{ 'is-active' if request.endpoint == 'admin.dashboard' }}">Dashboard</a>
+          <a href="{{ url_for('admin.products') }}" class="{{ 'is-active' if request.endpoint in ('admin.products','admin.new_product','admin.edit_product') }}">Products</a>
+          <a href="{{ url_for('admin.orders') }}" class="{{ 'is-active' if request.endpoint in ('admin.orders','admin.order_detail') }}">Orders</a>
+          <a href="{{ url_for('admin.customers') }}" class="{{ 'is-active' if request.endpoint in ('admin.customers','admin.customer_detail') }}">Customers</a>
+          <a href="{{ url_for('admin.categories') }}" class="{{ 'is-active' if request.endpoint in ('admin.categories','admin.new_category','admin.edit_category') }}">Categories</a>
+          <a href="{{ url_for('admin.coupons') }}" class="{{ 'is-active' if request.endpoint in ('admin.coupons','admin.new_coupon','admin.edit_coupon') }}">Coupons</a>
+          <a href="{{ url_for('admin.reviews') }}" class="{{ 'is-active' if request.endpoint == 'admin.reviews' }}">Reviews</a>
+          <a href="{{ url_for('admin.restock_requests') }}" class="{{ 'is-active' if request.endpoint == 'admin.restock_requests' }}">Restock</a>
+          <a href="{{ url_for('admin.notifications') }}" class="{{ 'is-active' if request.endpoint == 'admin.notifications' }}">Notify</a>
+          <a href="{{ url_for('admin.admin_users') }}" class="{{ 'is-active' if request.endpoint in ('admin.admin_users','admin.new_admin_user') }}">Users</a>
+        </nav>
+        <div class="navbar__actions">
+          <form method="POST" action="{{ url_for('admin.logout') }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn--outline btn--sm" style="color: var(--color-ivory); border-color: var(--color-ivory-dim);">Logout</button></form>
+          <button class="navbar__toggle admin-navbar__toggle" aria-label="Toggle menu" aria-expanded="false">&#9776;</button>
+        </div>
+      {% endif %}
+    </div>
+
+    {% if current_user.is_authenticated and current_user.is_admin %}
+      <div class="container navbar__mobile-panel admin-navbar__mobile-panel">
+        <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('admin.products') }}">Products</a>
+        <a href="{{ url_for('admin.orders') }}">Orders</a>
+        <a href="{{ url_for('admin.customers') }}">Customers</a>
+        <a href="{{ url_for('admin.categories') }}">Categories</a>
+        <a href="{{ url_for('admin.coupons') }}">Coupons</a>
+        <a href="{{ url_for('admin.reviews') }}">Reviews</a>
+        <a href="{{ url_for('admin.notifications') }}">Notifications</a>
+        <a href="{{ url_for('admin.restock_requests') }}">Restock</a>
+        <a href="{{ url_for('admin.admin_users') }}">Users</a>
+        <form method="POST" action="{{ url_for('admin.logout') }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="link-button">Logout</button></form>
+      </div>
+    {% endif %}
+  </header>
+
+  <main>
+    <div class="container" style="padding-block: var(--space-lg);">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-list">
+            {% for category, message in messages %}
+              <div class="flash flash--{{ category }}">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      {% block admin_content %}{% endblock %}
+    </div>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

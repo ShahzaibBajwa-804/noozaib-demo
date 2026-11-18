@@ -1,0 +1,68 @@
+{% extends "admin/base.html" %}
+
+{% block admin_content %}
+<a href="{{ url_for('admin.customers') }}" style="font-size: var(--fs-sm); color: var(--color-text-muted-on-ivory);">&larr; Back to Customers</a>
+<h1 class="h-display h-2 mb-lg" style="margin-top: 0.5rem;">{{ customer.username }}</h1>
+
+<div style="display: grid; gap: var(--space-lg); grid-template-columns: 1fr;" class="order-detail-grid">
+  <div class="card">
+    <h2 class="h-display h-3">Customer Information</h2>
+    {# Never shows password_hash or any authentication secret — only
+       contact/profile fields an admin legitimately needs to fulfil and
+       confirm orders. #}
+    <p style="font-size: var(--fs-sm); margin: 0.3rem 0;">
+      <strong>Username:</strong> {{ customer.username }}<br>
+      <strong>Phone:</strong> {{ customer.phone or "Not provided" }}<br>
+      <strong>WhatsApp:</strong> {{ customer.whatsapp_number or "Not provided" }}<br>
+      <strong>Email:</strong> {{ display_email or "Not provided" }}<br>
+      <strong>Member since:</strong> {{ customer.created_at.strftime("%d %b %Y") }}<br>
+      <strong>Status:</strong>
+      <span class="badge {{ 'badge--gold' if customer.is_active else 'badge--muted' }}">
+        {{ "Active" if customer.is_active else "Deactivated" }}
+      </span>
+    </p>
+    {% if customer.whatsapp_number %}
+      <a
+        href="https://wa.me/{{ customer.whatsapp_number|replace('+','')|replace(' ','')|replace('-','') }}"
+        target="_blank" rel="noopener noreferrer"
+        class="btn btn--whatsapp btn--sm mt-sm"
+      >
+        Message on WhatsApp
+      </a>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2 class="h-display h-3">Order History ({{ orders|length }})</h2>
+    {% if orders %}
+      <div style="overflow-x: auto;">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Order</th>
+              <th>Date</th>
+              <th>Status</th>
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for order in orders %}
+            <tr>
+              <td><a href="{{ url_for('admin.order_detail', order_id=order.id) }}">#{{ order.id }}</a></td>
+              <td>{{ order.created_at.strftime("%d %b %Y") }}</td>
+              <td><span class="badge badge--status-{{ order.status }}">{{ order.status|capitalize }}</span></td>
+              <td>Rs. {{ "{:,.0f}".format(order.total_amount) }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="admin-empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 6h2l2.4 12.2a2 2 0 0 0 2 1.8h8.2a2 2 0 0 0 2-1.6L21 9H6"/><circle cx="10" cy="21" r="1"/><circle cx="17" cy="21" r="1"/></svg>
+        <p>No orders yet.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

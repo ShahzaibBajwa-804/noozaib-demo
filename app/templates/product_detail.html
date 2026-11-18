@@ -1,0 +1,358 @@
+{% extends "base.html" %}
+
+{% block og_type %}product{% endblock %}
+
+{% block extra_head %}
+{% set ns = namespace(image_urls=[]) %}
+{% for img in product.gallery %}
+  {% if img %}{% set ns.image_urls = ns.image_urls + [url_for('static', filename='images/' ~ img, _external=True)] %}{% endif %}
+{% endfor %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org/",
+  "@type": "Product",
+  "name": {{ product.name|tojson }},
+  "description": {{ (product.short_description or product.name)|tojson }},
+  "image": {{ ns.image_urls|tojson }},
+  "brand": { "@type": "Brand", "name": {{ product.packaging_brand_name|tojson }} },
+  "sku": "{{ product.id }}",
+  "offers": {
+    "@type": "Offer",
+    "priceCurrency": "PKR",
+    "price": "{{ product.price }}",
+    "availability": "{{ 'https://schema.org/InStock' if product.in_stock else 'https://schema.org/OutOfStock' }}",
+    "url": "{{ url_for('products.product_detail', slug=product.slug, _external=True) }}"
+  }
+  {%- if product.review_count %},
+  "aggregateRating": {
+    "@type": "AggregateRating",
+    "ratingValue": "{{ product.average_rating }}",
+    "reviewCount": "{{ product.review_count }}"
+  }
+  {%- endif %}
+}
+</script>
+{% endblock %}
+
+{% block content %}
+<section class="section--tight">
+  <div class="container">
+    <div class="product-detail-grid">
+
+      <div class="product-gallery" data-gallery>
+        <div class="product-gallery__main" data-gallery-main>
+          {% if product.gallery[0] %}
+            <img src="{{ url_for('static', filename='images/' ~ product.gallery[0]) }}" alt="{{ product.name }}" data-gallery-main-image
+                 data-onerror="hide-show-next-flex">
+          {% endif %}
+          <span class="product-gallery__fallback" {% if not product.gallery[0] %}style="display:flex;"{% endif %}>N</span>
+          {% if product.gallery[0] %}
+            <button type="button" class="product-gallery__zoom-btn" data-gallery-zoom aria-label="View larger image">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+            </button>
+          {% endif %}
+        </div>
+
+        {% if product.gallery|length > 1 %}
+          <div class="product-gallery__thumbs" role="tablist" aria-label="Product images">
+            {% for img in product.gallery %}
+              <button type="button" class="product-gallery__thumb {{ 'is-active' if loop.first }}" data-gallery-thumb
+                      data-full="{{ url_for('static', filename='images/' ~ img) if img else '' }}"
+                      role="tab" aria-selected="{{ 'true' if loop.first else 'false' }}" aria-label="View image {{ loop.index }} of {{ product.gallery|length }}">
+                <img src="{{ url_for('static', filename='images/' ~ img) }}" alt="" loading="lazy"
+                     data-onerror="hide-show-next-flex">
+                <span style="display:none;">N</span>
+              </button>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="product-detail-info">
+        <div class="flex-between" style="align-items: flex-start; gap: 0.5rem;">
+          <div>
+            <div class="product-card__category">{{ product.category.name }}</div>
+            <h1 class="h-display h-1" style="margin-bottom: 0.3rem;">{{ product.name }}</h1>
+          </div>
+          {% include "partials/wishlist_button.html" %}
+        </div>
+
+        <div class="rating-summary">
+          {% if product.review_count %}
+            <span class="rating-stars" aria-hidden="true">{{ "★" * (product.average_rating|round|int) }}{{ "☆" * (5 - (product.average_rating|round|int)) }}</span>
+            <span class="rating-summary__text">{{ product.average_rating }} {{ t("out of 5") }} ({{ product.review_count }} {{ t("reviews") if product.review_count != 1 else t("review") }})</span>
+          {% else %}
+            <span class="rating-stars" aria-hidden="true">{{ "☆" * 5 }}</span>
+            <span class="rating-summary__text">{{ t("No reviews yet") }}</span>
+          {% endif %}
+        </div>
+        <p class="lede"{% if product.short_description_is_urdu %} dir="rtl" lang="ur"{% endif %}>{{ product.display_short_description }}</p>
+
+        <div class="flex" style="gap: 0.5rem; margin: var(--space-sm) 0; flex-wrap: wrap;">
+          {% if product.is_new %}<span class="badge badge--gold">{{ t("New") }}</span>{% endif %}
+          {% if product.is_on_sale %}<span class="badge badge--outline">-{{ product.discount_percent }}%</span>{% endif %}
+          <span class="badge badge--muted">{{ product.size }}</span>
+          {% if product.in_stock %}
+            <span class="stock-status stock-status--in">
+              {{ t("In Stock") }}{% if product.is_low_stock %} &mdash; {{ t("only") }} {{ product.stock }} {{ t("left") }}{% endif %}
+            </span>
+          {% else %}
+            <span class="stock-status stock-status--out">{{ t("Out of Stock") }}</span>
+          {% endif %}
+        </div>
+
+        {% if product.size_variants|length > 1 %}
+        <div class="size-variants mb-md">
+          <span class="size-variants__label">{{ t("Available Sizes") }}</span>
+          <div class="size-variants__options">
+            {% for variant in product.size_variants %}
+              <a href="{{ url_for('products.product_detail', slug=variant.slug) }}"
+                 class="size-variants__option {{ 'is-active' if variant.id == product.id }}">
+                {{ variant.size or variant.name }}
+              </a>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
+        {% if product.in_stock %}
+          {# One flex-wrap row holding price, quantity and both purchase
+             buttons. `order` + `flex-basis` (see .product-purchase-row in
+             style.css) reflow these FOUR items differently per breakpoint
+             without any JS or duplicated markup: on mobile, price+quantity
+             share a row and the two buttons share the row below; on
+             desktop the price gets its own full-width row above quantity
+             + both buttons, matching the previous layout. #}
+          <div class="product-purchase-row">
+            <div class="product-purchase-row__price">
+              <span class="h-display h-3">{{ currency_symbol }} {{ "{:,.0f}".format(product.price) }}</span>
+              {% if product.is_on_sale %}
+                <span class="product-card__compare-price">{{ currency_symbol }} {{ "{:,.0f}".format(product.compare_price) }}</span>
+              {% endif %}
+            </div>
+            <div class="qty-stepper" data-qty-wrapper>
+              <button type="button" data-qty-dec aria-label="Decrease quantity">&minus;</button>
+              <input data-qty-input type="number" name="quantity" form="add-to-cart-form" value="1" min="1" max="{{ product.stock }}" aria-label="Quantity">
+              <button type="button" data-qty-inc aria-label="Increase quantity">+</button>
+            </div>
+            <form action="{{ url_for('cart.add_to_cart') }}" method="POST" class="js-ajax-add-to-cart" id="add-to-cart-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="product_id" value="{{ product.id }}">
+              <button type="submit" class="btn btn--primary btn--block">{{ t("Add to Cart") }}</button>
+            </form>
+            <form action="{{ url_for('cart.add_to_cart') }}" method="POST" class="js-ajax-add-to-cart" data-buy-now-form>
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="product_id" value="{{ product.id }}">
+              <input type="hidden" name="quantity" value="1" data-buy-now-quantity>
+              <input type="hidden" name="buy_now" value="1">
+              <button type="submit" class="btn btn--gold btn--block">{{ t("Buy Now") }}</button>
+            </form>
+          </div>
+        {% else %}
+          <div class="notify-me-card" data-notify-card>
+            <p class="notify-me-card__title">{{ t("Currently Out of Stock") }}</p>
+            <p class="notify-me-card__text">{{ t("Leave your email and we'll personally reach out as soon as") }} {{ product.name }} {{ t("is back.") }}</p>
+            <form class="notify-me-form js-notify-form" action="{{ url_for('products.notify_me', slug=product.slug) }}" method="POST">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="email" name="email" class="form-control" placeholder="you@example.com" required
+                     value="{{ current_user.email if current_user.is_authenticated and not current_user.is_admin else '' }}">
+              <button type="submit" class="btn btn--gold">{{ t("Notify Me") }}</button>
+            </form>
+          </div>
+        {% endif %}
+
+        {# Reusable, global (not per-product) message — driven by the same
+           free_delivery_threshold context value used in the announcement
+           bar and cart/checkout, so it automatically appears for every
+           existing AND future product with zero per-product setup. #}
+        <p class="product-detail__free-delivery">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 16V7a1 1 0 0 1 1-1h9v10"/><path d="M13 10h4l3 3v3h-2"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/></svg>
+          <span>{{ t("FREE DELIVERY on orders") }} {{ currency_symbol }} {{ "{:,.0f}".format(free_delivery_threshold) }}+</span>
+        </p>
+
+        {# Only rendered when a coupon has actually been assigned to THIS
+           product in Admin (Product.active_coupon). A product with no
+           coupon assigned shows nothing here — never a generic/implied
+           discount message, and never another product's coupon. #}
+        {% set product_coupon = product.active_coupon %}
+        {% if product_coupon %}
+          <p class="product-detail__coupon-promo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20.6 11.1 12.9 3.4a2 2 0 0 0-1.4-.6H5a2 2 0 0 0-2 2v6.5c0 .5.2 1 .6 1.4l7.7 7.7a2 2 0 0 0 2.8 0l6.5-6.5a2 2 0 0 0 0-2.8Z"/><circle cx="7.5" cy="7.5" r="1.25"/></svg>
+            <span>
+              {% if product_coupon.discount_type == "percent" %}
+                {{ t("Get") }} {{ product_coupon.discount_value|int }}% {{ t("off this product") }}
+              {% else %}
+                {{ t("Get") }} {{ currency_symbol }} {{ "{:,.0f}".format(product_coupon.discount_value) }} {{ t("off this product") }}
+              {% endif %}
+              — {{ t("Use code") }} <strong>{{ product_coupon.code }}</strong> {{ t("at checkout.") }}
+            </span>
+          </p>
+        {% endif %}
+
+        <a
+          href="https://wa.me/{{ whatsapp_number }}?text={{ ('Hi NOOZAIB FRAGRANCES, I am interested in ' ~ product.name ~ '.') | urlencode }}"
+          target="_blank" rel="noopener noreferrer"
+          class="btn btn--whatsapp mb-lg"
+        >
+          {{ t("Ask About This Fragrance") }}
+        </a>
+
+        {% set trust_strip_compact = true %}
+        {% include "partials/trust_strip.html" %}
+
+        {# Collapsed by default so the page opens compact — the full
+           description, notes and fragrance-profile spec grid (which made
+           this area unnecessarily long) only render into view once the
+           customer actually asks for them. Native <details>/<summary>:
+           zero JS, fully keyboard/accessible, and automatically applies
+           to every current AND future product since nothing here is
+           product-specific — it's driven entirely by this shared template. #}
+        <details class="product-details-toggle mt-lg">
+          <summary class="product-details-toggle__summary">
+            {{ t("View Full Details") }}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" class="product-details-toggle__chevron"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+
+          <div class="product-details-toggle__content">
+            <div class="mt-lg">
+              <h2 class="h-display h-3">{{ t("Description") }}</h2>
+              <p{% if product.description_is_urdu %} dir="rtl" lang="ur"{% endif %}>{{ product.display_description }}</p>
+            </div>
+
+            {% if product.top_notes or product.middle_notes or product.base_notes %}
+            <div class="mt-lg">
+              <h2 class="h-display h-3">{{ t("Fragrance Notes") }}</h2>
+              <div class="notes-pyramid">
+                {% if product.top_notes %}
+                  <div class="notes-pyramid__tier">
+                    <span class="notes-pyramid__label">{{ t("Top Notes") }}</span>
+                    <p>{{ product.top_notes }}</p>
+                  </div>
+                {% endif %}
+                {% if product.middle_notes %}
+                  <div class="notes-pyramid__tier">
+                    <span class="notes-pyramid__label">{{ t("Heart Notes") }}</span>
+                    <p>{{ product.middle_notes }}</p>
+                  </div>
+                {% endif %}
+                {% if product.base_notes %}
+                  <div class="notes-pyramid__tier">
+                    <span class="notes-pyramid__label">{{ t("Base Notes") }}</span>
+                    <p>{{ product.base_notes }}</p>
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+            {% endif %}
+
+            {% if product.fragrance_type or product.size or product.longevity or product.projection %}
+            <div class="mt-lg">
+              <h2 class="h-display h-3">{{ t("Fragrance Profile") }}</h2>
+              <div class="spec-grid">
+                {% if product.fragrance_type %}
+                  <div class="spec-grid__item"><span>{{ t("Fragrance Family") }}</span><strong>{{ product.fragrance_type }}</strong></div>
+                {% endif %}
+                {% if product.size %}
+                  <div class="spec-grid__item"><span>{{ t("Size / Volume") }}</span><strong>{{ product.size }}</strong></div>
+                {% endif %}
+                {% if product.longevity %}
+                  <div class="spec-grid__item"><span>{{ t("Longevity") }}</span><strong>{{ product.longevity }}</strong></div>
+                {% endif %}
+                {% if product.projection %}
+                  <div class="spec-grid__item"><span>{{ t("Projection") }}</span><strong>{{ product.projection }}</strong></div>
+                {% endif %}
+              </div>
+              {% if product.occasion_tags %}
+                <div class="flex mt-sm" style="gap: 0.4rem; flex-wrap: wrap;">
+                  {% for tag in product.occasion_tags %}
+                    <span class="badge badge--outline">{{ tag }}</span>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            </div>
+            {% endif %}
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section--tight">
+  <div class="container" style="max-width: 760px;">
+    <h2 class="h-display h-2 mb-lg">{{ t("Customer Reviews") }}</h2>
+
+    {% if reviews %}
+      <div style="display: flex; flex-direction: column; gap: var(--space-md); margin-bottom: var(--space-lg);">
+        {% for review in reviews %}
+          <div class="review-card">
+            <div class="flex-between" style="flex-wrap: wrap; gap: 0.5rem;">
+              <strong>{{ review.customer_name }}</strong>
+              <span class="rating-stars" aria-hidden="true">{{ "★" * review.rating }}{{ "☆" * (5 - review.rating) }}</span>
+            </div>
+            <div style="font-size: var(--fs-xs); color: var(--color-text-muted-on-ivory); margin-bottom: 0.4rem;">
+              {{ t("Verified Purchase") }} &middot; {{ review.created_at.strftime("%d %b %Y") }}
+            </div>
+            {% if review.comment %}<p style="margin: 0; font-size: var(--fs-sm);">{{ review.comment }}</p>{% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="flex" style="align-items: center; gap: 0.6rem; margin-bottom: var(--space-lg); flex-wrap: wrap;">
+        <span class="rating-stars" aria-hidden="true">{{ "☆" * 5 }}</span>
+        <span style="color: var(--color-text-muted-on-ivory); font-size: var(--fs-sm);">{{ t("No reviews yet — be the first to review this fragrance.") }}</span>
+      </div>
+    {% endif %}
+
+    {% if can_review %}
+      <div class="card">
+        <h3 class="h-display h-3">{{ t("Write a Review") }}</h3>
+        <p style="font-size: var(--fs-xs); color: var(--color-text-muted-on-ivory);">{{ t("You purchased this fragrance — share your experience.") }}</p>
+        <form action="{{ url_for('products.submit_review', slug=product.slug) }}" method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="form-group">
+            <label class="form-label" for="rating">{{ t("Rating") }}</label>
+            <select class="form-control" id="rating" name="rating" style="width: auto;" required>
+              <option value="5">5 — {{ t("Excellent") }}</option>
+              <option value="4">4 — {{ t("Good") }}</option>
+              <option value="3">3 — {{ t("Average") }}</option>
+              <option value="2">2 — {{ t("Poor") }}</option>
+              <option value="1">1 — {{ t("Very Poor") }}</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="comment">{{ t("Your Review (optional)") }}</label>
+            <textarea class="form-control" id="comment" name="comment" rows="3"></textarea>
+          </div>
+          <button type="submit" class="btn btn--primary">{{ t("Submit Review") }}</button>
+        </form>
+      </div>
+    {% elif already_reviewed %}
+      <p style="font-size: var(--fs-sm); color: var(--color-text-muted-on-ivory);">{{ t("You've already reviewed this fragrance. Thank you!") }}</p>
+    {% elif not current_user.is_authenticated %}
+      <p style="font-size: var(--fs-sm); color: var(--color-text-muted-on-ivory);">
+        <a href="{{ url_for('account.login', next=request.path) }}" style="color: var(--color-gold); text-decoration: underline;">{{ t("Log in") }}</a>
+        {{ t("after your order is delivered to leave a verified review.") }}
+      </p>
+    {% endif %}
+  </div>
+</section>
+
+{% if related_products %}
+<section class="section--tight" style="background: var(--color-surface);">
+  <div class="container">
+    <h2 class="h-display h-3 mb-lg">{{ t("You May Also Like") }}</h2>
+    <div class="product-grid">
+      {% for product in related_products %}
+        {% include "partials/product_card.html" %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<div class="lightbox" data-lightbox aria-hidden="true">
+  <button type="button" class="lightbox__close" data-lightbox-close aria-label="Close">&times;</button>
+  <img class="lightbox__image" data-lightbox-image alt="{{ product.name }}">
+</div>
+{% endblock %}

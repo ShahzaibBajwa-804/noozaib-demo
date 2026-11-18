@@ -1,0 +1,101 @@
+{% extends "admin/base.html" %}
+
+{% block admin_content %}
+<div class="flex-between mb-lg" style="flex-wrap: wrap; gap: 1rem;">
+  <h1 class="h-display h-2">Order #{{ order.id }}</h1>
+  <span class="badge badge--status-{{ order.status }}">{{ order.status|capitalize }}</span>
+</div>
+
+<div class="order-summary-strip mb-lg">
+  <div><span>Placed</span><strong>{{ order.created_at.strftime("%d %b %Y") }}</strong></div>
+  <div><span>Items</span><strong>{{ order.items.count() }}</strong></div>
+  <div><span>Payment</span><strong>{{ order.payment_method }}</strong></div>
+  <div><span>Total</span><strong>Rs. {{ "{:,.0f}".format(order.total_amount) }}</strong></div>
+</div>
+
+<div style="display: grid; gap: var(--space-lg); grid-template-columns: 1fr;" class="order-detail-grid">
+  <div class="card">
+    <h2 class="h-display h-3">Customer</h2>
+    <p style="font-size: var(--fs-sm); margin: 0.3rem 0;">
+      <strong>{{ order.customer_name }}</strong><br>
+      Phone: {{ order.phone }}<br>
+      {% if order.whatsapp_number %}WhatsApp: {{ order.whatsapp_number }}<br>{% endif %}
+      {% if order.email %}Email: {{ order.email }}<br>{% endif %}
+      {% if order.customer_account %}Account: {{ order.customer_account.username }}<br>{% else %}Guest checkout<br>{% endif %}
+    </p>
+    <a href="https://wa.me/{{ whatsapp_digits }}" target="_blank" rel="noopener noreferrer" class="btn btn--whatsapp btn--sm mt-sm">Message on WhatsApp</a>
+
+    <h2 class="h-display h-3 mt-lg">Delivery Address</h2>
+    <p style="font-size: var(--fs-sm); margin: 0.3rem 0;">
+      {{ order.address }}<br>
+      {{ order.city }}{% if order.postal_code %}, {{ order.postal_code }}{% endif %}
+    </p>
+
+    {% if order.notes %}
+      <h2 class="h-display h-3 mt-lg">Order Notes</h2>
+      <p style="font-size: var(--fs-sm);">{{ order.notes }}</p>
+    {% endif %}
+
+    <h2 class="h-display h-3 mt-lg">Update Status</h2>
+    <form action="{{ url_for('admin.update_order_status', order_id=order.id) }}" method="POST" class="flex" style="gap: 0.6rem; flex-wrap: wrap;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <select name="status" class="form-control" style="width: auto;">
+        {% for s in statuses %}
+          <option value="{{ s }}" {{ "selected" if s == order.status }}>{{ s|capitalize }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn--primary btn--sm">Update Status</button>
+    </form>
+
+    <h2 class="h-display h-3 mt-lg">Danger Zone</h2>
+    <form action="{{ url_for('admin.delete_order', order_id=order.id) }}" method="POST"
+          data-confirm="Are you sure you want to permanently delete this order?">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ url_for('admin.orders') }}">
+      <button type="submit" class="btn btn--sm" style="background:none; color: var(--color-error); border-color: var(--color-error);">Delete Order</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2 class="h-display h-3">Order Items ({{ order.items.count() }})</h2>
+    {% for item in order.items %}
+      <div class="flex-between" style="font-size: var(--fs-sm); padding-block: 0.4rem; border-bottom: var(--border-hairline);">
+        <span>{{ item.product_name }} &times; {{ item.quantity }} <span style="color: var(--color-text-muted-on-ivory);">(Rs. {{ "{:,.0f}".format(item.unit_price) }} each)</span></span>
+        <span>Rs. {{ "{:,.0f}".format(item.subtotal) }}</span>
+      </div>
+    {% endfor %}
+    <div class="flex-between" style="font-size: var(--fs-sm); padding-block: 0.3rem; padding-top: var(--space-sm);">
+      <span>Subtotal</span>
+      <span>Rs. {{ "{:,.0f}".format(order.subtotal_amount or order.total_amount) }}</span>
+    </div>
+    {% if order.discount_amount %}
+      <div class="flex-between" style="font-size: var(--fs-sm); padding-block: 0.3rem; color: var(--color-success);">
+        <span>Discount{% if order.coupon_code %} ({{ order.coupon_code }}){% endif %}</span>
+        <span>&minus;Rs. {{ "{:,.0f}".format(order.discount_amount) }}</span>
+      </div>
+    {% endif %}
+    <div class="flex-between" style="font-size: var(--fs-sm); padding-block: 0.3rem;">
+      <span>Delivery</span>
+      <span>{{ "FREE" if not order.delivery_fee else "Rs. " ~ "{:,.0f}".format(order.delivery_fee) }}</span>
+    </div>
+    <div class="flex-between" style="padding-top: var(--space-sm); margin-top: var(--space-sm); border-top: var(--border-hairline);">
+      <strong>Total</strong>
+      <strong>Rs. {{ "{:,.0f}".format(order.total_amount) }}</strong>
+    </div>
+    <p style="font-size: var(--fs-xs); color: var(--color-text-muted-on-ivory); margin-top: var(--space-sm);">
+      Payment: {{ order.payment_method }}<br>
+      Placed: {{ order.created_at.strftime("%d %b %Y, %I:%M %p") }}<br>
+      Last Updated: {{ order.updated_at.strftime("%d %b %Y, %I:%M %p") }}
+    </p>
+    <a href="{{ url_for('orders.invoice', order_id=order.id) }}" class="btn btn--outline btn--sm mt-lg">View Invoice</a>
+  </div>
+</div>
+
+<a href="{{ url_for('admin.orders') }}" class="btn btn--outline mt-lg">&larr; Back to Orders</a>
+
+<style nonce="{{ csp_nonce() }}">
+  @media (min-width: 780px) {
+    .order-detail-grid { grid-template-columns: 1.2fr 1fr; }
+  }
+</style>
+{% endblock %}

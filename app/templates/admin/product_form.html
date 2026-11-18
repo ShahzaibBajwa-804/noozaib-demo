@@ -1,0 +1,241 @@
+{% extends "admin/base.html" %}
+
+{% block admin_content %}
+<h1 class="h-display h-2 mb-lg">{{ "Edit Product" if product else "Add Product" }}</h1>
+
+<form
+  class="admin-form"
+  method="POST"
+  action="{{ url_for('admin.edit_product', product_id=product.id) if product else url_for('admin.new_product') }}"
+  enctype="multipart/form-data"
+>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <fieldset>
+    <legend>Basics</legend>
+    <div class="form-group">
+      <label class="form-label" for="name">Product Name</label>
+      <input class="form-control" type="text" id="name" name="name" required
+             value="{{ form.get('name', product.name if product else '') }}">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="short_description">Short Description (English)</label>
+      <input class="form-control" type="text" id="short_description" name="short_description"
+             value="{{ form.get('short_description', product.short_description if product else '') }}">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="short_description_ur">Short Description (Urdu) — optional</label>
+      <input class="form-control" type="text" id="short_description_ur" name="short_description_ur" dir="rtl" lang="ur"
+             value="{{ form.get('short_description_ur', product.short_description_ur if product and product.short_description_ur else '') }}">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="description">English Description</label>
+      <textarea class="form-control" id="description" name="description" rows="4">{{ form.get('description', product.description if product else '') }}</textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="description_ur">Urdu Description — optional</label>
+      <textarea class="form-control" id="description_ur" name="description_ur" rows="4" dir="rtl" lang="ur">{{ form.get('description_ur', product.description_ur if product and product.description_ur else '') }}</textarea>
+      <p class="form-hint" style="font-size: var(--fs-xs); margin: 0.3rem 0 0;">If left empty, Urdu visitors see the English text.</p>
+    </div>
+    <div class="form-row form-row--3">
+      <div class="form-group">
+        <label class="form-label" for="category_id">Category</label>
+        {% set selected_category_id = form.get('category_id')|int if form.get('category_id') else (product.category_id if product else none) %}
+        <select class="form-control" id="category_id" name="category_id" required data-gender-aware-category>
+          {% for c in categories %}
+            <option value="{{ c.id }}" data-slug="{{ c.slug }}" {{ "selected" if selected_category_id == c.id }}>{{ c.name }}</option>
+          {% endfor %}
+        </select>
+        <p class="form-hint" data-women-attar-notice hidden style="color: var(--color-error);">
+          Women is only available in Perfumes and Body Sprays — Attar is not offered for Women's products.
+        </p>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="size">Size</label>
+        <input class="form-control" type="text" id="size" name="size" placeholder="e.g. 100ml"
+               value="{{ form.get('size', product.size if product else '') }}">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="gender">Gender</label>
+        <select class="form-control" id="gender" name="gender" data-gender-select>
+          {% set g = form.get('gender', product.gender if product else 'Men') %}
+          <option value="Men" {{ "selected" if g == "Men" }}>Men</option>
+          <option value="Women" {{ "selected" if g == "Women" }}>Women</option>
+          <option value="Unisex" {{ "selected" if g == "Unisex" }}>Unisex</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row form-row--2">
+      <div class="form-group">
+        <label class="form-label" for="sku">SKU (optional)</label>
+        <input class="form-control" type="text" id="sku" name="sku" placeholder="e.g. NOZ-PER-001"
+               value="{{ form.get('sku', product.sku if product and product.sku else '') }}">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="variant_group">Size-Variant Group (optional)</label>
+        <input class="form-control" type="text" id="variant_group" name="variant_group" placeholder="e.g. noozaib-noir"
+               value="{{ form.get('variant_group', product.variant_group if product and product.variant_group else '') }}">
+        <p style="font-size: var(--fs-xs); color: var(--color-text-muted-on-ivory); margin: 0.3rem 0 0;">
+          Give two or more products the same value here (e.g. the 50ml and 100ml of the same fragrance) to link
+          them as size options on each other's product page. Leave blank if this product stands alone.
+        </p>
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Pricing &amp; Stock</legend>
+    <div class="form-row form-row--3">
+      <div class="form-group">
+        <label class="form-label" for="price">Price (PKR)</label>
+        <input class="form-control" type="number" step="0.01" min="0" id="price" name="price" required
+               value="{{ form.get('price', product.price if product else '') }}">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="compare_price">Compare-at Price (optional)</label>
+        <input class="form-control" type="number" step="0.01" min="0" id="compare_price" name="compare_price"
+               value="{{ form.get('compare_price', product.compare_price if product and product.compare_price else '') }}">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="stock">Stock Quantity</label>
+        <input class="form-control" type="number" step="1" min="0" id="stock" name="stock" required
+               value="{{ form.get('stock', product.stock if product else 0) }}">
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Fragrance Notes</legend>
+    <div class="form-group">
+      <label class="form-label" for="fragrance_type">Fragrance Family</label>
+      <input class="form-control" type="text" id="fragrance_type" name="fragrance_type" placeholder="e.g. Woody Oriental"
+             value="{{ form.get('fragrance_type', product.fragrance_type if product else '') }}">
+    </div>
+    <div class="form-row form-row--3">
+      <div class="form-group">
+        <label class="form-label" for="top_notes">Top Notes</label>
+        <input class="form-control" type="text" id="top_notes" name="top_notes"
+               value="{{ form.get('top_notes', product.top_notes if product else '') }}">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="middle_notes">Heart Notes</label>
+        <input class="form-control" type="text" id="middle_notes" name="middle_notes"
+               value="{{ form.get('middle_notes', product.middle_notes if product else '') }}">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="base_notes">Base Notes</label>
+        <input class="form-control" type="text" id="base_notes" name="base_notes"
+               value="{{ form.get('base_notes', product.base_notes if product else '') }}">
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Fragrance Profile (optional)</legend>
+    <p style="font-size: var(--fs-xs); color: var(--color-text-muted-on-ivory); margin-top: 0;">
+      Shown on the product page only when filled in — leave blank to omit.
+    </p>
+    <div class="form-row form-row--3">
+      <div class="form-group">
+        <label class="form-label" for="longevity">Longevity</label>
+        <input class="form-control" type="text" id="longevity" name="longevity" placeholder="e.g. 8-10 hours"
+               value="{{ form.get('longevity', product.longevity if product and product.longevity else '') }}">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="projection">Projection</label>
+        <input class="form-control" type="text" id="projection" name="projection" placeholder="e.g. Moderate to Strong"
+               value="{{ form.get('projection', product.projection if product and product.projection else '') }}">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="occasion">Recommended Occasions</label>
+        <input class="form-control" type="text" id="occasion" name="occasion" placeholder="e.g. Evening, Formal, Date Night"
+               value="{{ form.get('occasion', product.occasion if product and product.occasion else '') }}">
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Image</legend>
+    {% if product and product.image %}
+      <div>
+        <img class="admin-form__current-image" src="{{ url_for('static', filename='images/' ~ product.image) }}" alt="" data-onerror="hide">
+        <p style="font-size: var(--fs-xs); color: var(--color-text-muted-on-ivory);">Current image. Upload a new one below to replace it.</p>
+      </div>
+    {% endif %}
+    <div class="form-group">
+      <label class="form-label" for="image_file">Upload Image (PNG, JPG, or WEBP, max 2MB)</label>
+      <input class="form-control" type="file" id="image_file" name="image_file" accept=".png,.jpg,.jpeg,.webp">
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Visibility</legend>
+    {% set is_active = form.get('is_active') == 'on' if form else (product.is_active if product else True) %}
+    {% set is_featured = form.get('is_featured') == 'on' if form else (product.is_featured if product else False) %}
+    {% set is_new = form.get('is_new') == 'on' if form else (product.is_new if product else False) %}
+    <label class="checkbox-row"><input type="checkbox" name="is_active" {{ "checked" if is_active }}> Active (visible in the store)</label>
+    <label class="checkbox-row"><input type="checkbox" name="is_featured" {{ "checked" if is_featured }}> Featured (shown in "Featured Fragrances")</label>
+    <label class="checkbox-row"><input type="checkbox" name="is_new" {{ "checked" if is_new }}> New Arrival</label>
+  </fieldset>
+
+  <div class="flex" style="gap: 0.75rem;">
+    <button type="submit" class="btn btn--primary">{{ "Save Changes" if product else "Create Product" }}</button>
+    <a href="{{ url_for('admin.products') }}" class="btn btn--outline">Cancel</a>
+  </div>
+</form>
+
+{% if product %}
+<div class="admin-form mt-lg">
+  <fieldset>
+    <legend>Gallery Images</legend>
+    <p style="font-size: var(--fs-xs); color: var(--color-text-muted-on-ivory); margin-top: 0;">
+      Extra angles/detail shots shown on the product page alongside the primary image above. Optional.
+    </p>
+
+    {% if product.gallery_images %}
+      <div class="flex mb-md" style="gap: 0.75rem; flex-wrap: wrap;">
+        {% for gallery_image in product.gallery_images %}
+          <div class="admin-gallery-thumb">
+            <img src="{{ url_for('static', filename='images/' ~ gallery_image.image) }}" alt="" data-onerror="invisible">
+            <form action="{{ url_for('admin.delete_product_image', product_id=product.id, image_id=gallery_image.id) }}" method="POST"
+                  data-confirm="Remove this gallery image?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" aria-label="Remove image">&times;</button>
+            </form>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-state" style="padding-block: var(--space-md);">No gallery images yet — just the primary image above.</p>
+    {% endif %}
+
+    <form action="{{ url_for('admin.upload_product_images', product_id=product.id) }}" method="POST" enctype="multipart/form-data" class="flex" style="gap: 0.75rem; align-items: center; flex-wrap: wrap;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input class="form-control" type="file" name="gallery_images" accept=".png,.jpg,.jpeg,.webp" multiple style="width: auto; flex: 1; min-width: 220px;">
+      <button type="submit" class="btn btn--outline btn--sm">Upload Images</button>
+    </form>
+  </fieldset>
+</div>
+
+{% if pending_notifications %}
+<div class="admin-form mt-lg">
+  <fieldset>
+    <legend>Restock Interest ({{ pending_notifications|length }})</legend>
+    <p style="font-size: var(--fs-xs); color: var(--color-text-muted-on-ivory); margin-top: 0;">
+      Customers who asked to be told when this is back in stock. No email is sent automatically —
+      reach out to them directly, then clear the list below.
+    </p>
+    <ul style="margin: 0 0 var(--space-md); padding-left: 1.2rem; font-size: var(--fs-sm);">
+      {% for req in pending_notifications %}
+        <li>{{ req.email }} <span style="color: var(--color-text-muted-on-ivory);">&middot; {{ req.created_at.strftime("%d %b %Y") }}</span></li>
+      {% endfor %}
+    </ul>
+    <form action="{{ url_for('admin.clear_product_notifications', product_id=product.id) }}" method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn--outline btn--sm">Mark All as Contacted</button>
+    </form>
+  </fieldset>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

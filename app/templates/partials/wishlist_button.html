@@ -1,0 +1,29 @@
+{# Expects `product` in context. Renders a heart toggle wired for AJAX
+   (see .js-wishlist-form in main.js) with a full-page-POST fallback when JS
+   is unavailable. Hidden for admin accounts; guests see it too and are
+   redirected to log in on click (handled server-side in account.py). #}
+{% if not (current_user.is_authenticated and current_user.is_admin) %}
+  {% set in_wishlist = product.id in wishlist_product_ids %}
+  <form
+    action="{{ url_for('account.wishlist_remove' if in_wishlist else 'account.wishlist_add') }}"
+    method="POST"
+    class="wishlist-form js-wishlist-form"
+    data-wishlist-form
+  >
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="product_id" value="{{ product.id }}">
+    <input type="hidden" name="next" value="{{ request.path }}">
+    <button
+      type="submit"
+      class="wishlist-btn {{ 'is-active' if in_wishlist }}"
+      data-wishlist-btn
+      data-product-id="{{ product.id }}"
+      aria-pressed="{{ 'true' if in_wishlist else 'false' }}"
+      aria-label="{{ t('Remove from wishlist') if in_wishlist else t('Save to wishlist') }}"
+    >
+      <svg viewBox="0 0 24 24" fill="{{ 'currentColor' if in_wishlist else 'none' }}" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        <path d="M12 20.5s-7.5-4.6-10-9.3C.6 8.1 2 4.5 5.4 4c2-.3 3.8.6 4.9 2.2L12 8l1.7-1.8c1.1-1.6 2.9-2.5 4.9-2.2 3.4.5 4.8 4.1 3.4 7.2-2.5 4.7-10 9.3-10 9.3Z"/>
+      </svg>
+    </button>
+  </form>
+{% endif %}

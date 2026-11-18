@@ -1,0 +1,17 @@
+{# Expects `order` in context. Uses the existing ORDER_STATUSES progression;
+   does not alter or duplicate the status system itself. #}
+{% if order.status == "cancelled" %}
+  <div class="status-tracker--cancelled">{{ t("This order was cancelled.") }}</div>
+{% else %}
+  {% set progression = ["pending", "confirmed", "processing", "shipped", "delivered"] %}
+  {% set current_index = progression.index(order.status) if order.status in progression else 0 %}
+  <div class="status-tracker">
+    {% for step in progression %}
+      {% set step_index = loop.index0 %}
+      <div class="status-tracker__step {{ 'is-complete' if step_index < current_index else '' }} {{ 'is-current' if step_index == current_index else '' }}">
+        <div class="status-tracker__dot"></div>
+        {{ t(step|capitalize) }}
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}

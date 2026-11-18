@@ -1,0 +1,41 @@
+# Byte-compiled / cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+env/
+.venv/
+
+# Instance folder (holds SQLite DB + secrets)
+instance/
+
+# Environment variables
+.env
+
+# Google OAuth credentials JSON downloaded from Google Cloud Console —
+# the actual client ID/secret live in .env instead; this file must never
+# be committed.
+client_secret_*.json
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Backups, dumps and anything that can hold customer data / credentials
+backups/
+*.dump
+*.sql
+*.zip
+*.bak
+*.bak-*
+*.sha256
+.pytest_cache/
+.coverage
+htmlcov/

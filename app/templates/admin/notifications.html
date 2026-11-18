@@ -1,0 +1,55 @@
+{% extends "admin/base.html" %}
+
+{% block admin_content %}
+<h1 class="h-display h-2 mb-lg">Notifications</h1>
+
+<div class="card mb-lg">
+  <p><strong>{{ subscriber_count }}</strong> subscribed browser{{ "s" if subscriber_count != 1 }}.
+  Customers opt in themselves from the site's notification prompt; only they receive announcements.</p>
+  {% if not configured %}
+    <p style="color: var(--color-error);">Web Push is not configured on this server: set VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY (see DEPLOYMENT.md). Sending is disabled until then.</p>
+  {% endif %}
+</div>
+
+<form class="admin-form" method="POST" action="{{ url_for('admin.notifications') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <fieldset>
+    <legend>Send an announcement</legend>
+    <div class="form-group">
+      <label class="form-label" for="title">Title</label>
+      <input class="form-control" type="text" id="title" name="title" maxlength="120" required value="{{ form.get('title', '') }}" placeholder="New Collection">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="body">Message</label>
+      <textarea class="form-control" id="body" name="body" rows="3" maxlength="300" required placeholder="Discover our latest fragrances.">{{ form.get('body', '') }}</textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="url">Link (optional)</label>
+      <input class="form-control" type="text" id="url" name="url" maxlength="300" value="{{ form.get('url', '') }}" placeholder="/shop">
+    </div>
+  </fieldset>
+  <button type="submit" class="btn btn--primary" {{ "disabled" if not configured }}>Send to {{ subscriber_count }} subscriber{{ "s" if subscriber_count != 1 }}</button>
+</form>
+
+{% if history %}
+<h2 class="h-display h-3 mt-lg">Recent announcements</h2>
+<div class="card">
+  <div style="overflow-x: auto;">
+    <table class="admin-table">
+      <thead><tr><th>Sent</th><th>Title</th><th>Message</th><th>Delivered</th><th>Failed</th></tr></thead>
+      <tbody>
+        {% for m in history %}
+        <tr>
+          <td>{{ m.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+          <td>{{ m.title }}</td>
+          <td>{{ m.body }}</td>
+          <td>{{ m.sent_count }}</td>
+          <td>{{ m.failed_count }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

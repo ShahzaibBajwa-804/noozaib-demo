@@ -1,0 +1,101 @@
+{% extends "admin/base.html" %}
+
+{% block admin_content %}
+<h1 class="h-display h-2 mb-lg">{{ "Edit Coupon" if coupon else "Add Coupon" }}</h1>
+
+<form
+  class="admin-form"
+  method="POST"
+  action="{{ url_for('admin.edit_coupon', coupon_id=coupon.id) if coupon else url_for('admin.new_coupon') }}"
+>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <fieldset>
+    <legend>Coupon Details</legend>
+    <div class="form-group">
+      <label class="form-label" for="code">Coupon Code</label>
+      <input class="form-control" type="text" id="code" name="code" required style="text-transform: uppercase;"
+             value="{{ form.get('code', coupon.code if coupon else '') }}">
+    </div>
+
+    <div class="form-row form-row--3">
+      <div class="form-group">
+        <label class="form-label" for="discount_type">Discount Type</label>
+        {% set dtype = form.get('discount_type', coupon.discount_type if coupon else 'percent') %}
+        <select class="form-control" id="discount_type" name="discount_type">
+          <option value="percent" {{ "selected" if dtype == "percent" }}>Percentage (%)</option>
+          <option value="fixed" {{ "selected" if dtype == "fixed" }}>Fixed Amount (PKR)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="discount_value">Discount Value</label>
+        <input class="form-control" type="number" step="0.01" min="0" id="discount_value" name="discount_value" required
+               value="{{ form.get('discount_value', coupon.discount_value if coupon else '') }}">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="min_order_amount">Min Order (optional)</label>
+        <input class="form-control" type="number" step="0.01" min="0" id="min_order_amount" name="min_order_amount"
+               value="{{ form.get('min_order_amount', coupon.min_order_amount if coupon and coupon.min_order_amount else '') }}">
+      </div>
+    </div>
+
+    <div class="form-row form-row--2">
+      <div class="form-group">
+        <label class="form-label" for="max_uses">Max Uses (optional, blank = unlimited)</label>
+        <input class="form-control" type="number" step="1" min="1" id="max_uses" name="max_uses"
+               value="{{ form.get('max_uses', coupon.max_uses if coupon and coupon.max_uses else '') }}">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="expires_at">Expiry Date (optional)</label>
+        <input class="form-control" type="date" id="expires_at" name="expires_at"
+               value="{{ form.get('expires_at', coupon.expires_at.strftime('%Y-%m-%d') if coupon and coupon.expires_at else '') }}">
+      </div>
+    </div>
+
+    {% set is_active = form.get('is_active') == 'on' if form else (coupon.is_active if coupon else True) %}
+    <label class="checkbox-row"><input type="checkbox" name="is_active" {{ "checked" if is_active }}> Active</label>
+    {% set is_public = form.get('is_public') == 'on' if form else (coupon.is_public if coupon else False) %}
+    <label class="checkbox-row"><input type="checkbox" name="is_public" {{ "checked" if is_public }}> Show as a promotion (announcement bar / cart / checkout for a global coupon, or on the product page for a product-specific coupon)</label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Applies To</legend>
+    {% set selected_product_ids = form.getlist('product_ids')|map('int')|list if form and form.getlist('product_ids') else (coupon.products|map(attribute='id')|list if coupon else []) %}
+    {% set applies_to = form.get('applies_to') if form and form.get('applies_to') else ('specific' if selected_product_ids else 'all') %}
+    <label class="checkbox-row">
+      <input type="radio" name="applies_to" value="all" data-applies-to-option {{ "checked" if applies_to == 'all' }}>
+      All products (site-wide coupon)
+    </label>
+    <label class="checkbox-row">
+      <input type="radio" name="applies_to" value="specific" data-applies-to-option {{ "checked" if applies_to == 'specific' }}>
+      Specific product(s) only
+    </label>
+    <p class="form-hint" style="margin: 0.3rem 0 0.6rem;">
+      A site-wide coupon (checked "Active" + "Show as a promotion" above) can appear in the announcement bar, cart, and checkout.
+      A coupon assigned to specific products only ever shows a promotion message on those exact products — never anywhere else.
+    </p>
+    <div data-product-picker style="{{ '' if applies_to == 'specific' else 'display:none;' }} max-height: 260px; overflow-y: auto; border: var(--border-hairline); padding: var(--space-sm);">
+      {% for p in all_products %}
+        <label class="checkbox-row" style="margin-bottom: 0.3rem;">
+          <input type="checkbox" name="product_ids" value="{{ p.id }}" {{ "checked" if p.id in selected_product_ids }}>
+          {{ p.name }} <span style="color: var(--color-text-muted-on-ivory); font-size: var(--fs-xs);">({{ p.category.name }})</span>
+        </label>
+      {% endfor %}
+    </div>
+  </fieldset>
+
+  <div class="flex" style="gap: 0.75rem;">
+    <button type="submit" class="btn btn--primary">{{ "Save Changes" if coupon else "Create Coupon" }}</button>
+    <a href="{{ url_for('admin.coupons') }}" class="btn btn--outline">Cancel</a>
+  </div>
+</form>
+
+<script nonce="{{ csp_nonce() }}">
+  document.querySelectorAll('[data-applies-to-option]').forEach(function (radio) {
+    radio.addEventListener('change', function () {
+      var picker = document.querySelector('[data-product-picker]');
+      picker.style.display = document.querySelector('[data-applies-to-option]:checked').value === 'specific' ? '' : 'none';
+    });
+  });
+</script>
+{% endblock %}

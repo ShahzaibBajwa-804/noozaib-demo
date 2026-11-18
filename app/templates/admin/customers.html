@@ -1,0 +1,57 @@
+{% extends "admin/base.html" %}
+
+{% block admin_content %}
+<div class="flex-between mb-lg" style="flex-wrap: wrap; gap: 1rem;">
+  <h1 class="h-display h-2">Customers ({{ customers|length }})</h1>
+</div>
+
+<form method="GET" class="flex" style="gap: 0.5rem; margin-bottom: var(--space-md); max-width: 360px;">
+  <input class="form-control" type="text" name="q" placeholder="Search name, phone, email…" value="{{ search }}">
+  <button type="submit" class="btn btn--outline btn--sm">Search</button>
+</form>
+
+<div class="card">
+{% if customers %}
+<div style="overflow-x: auto;">
+  <table class="admin-table">
+    <thead>
+      <tr>
+        <th>Customer</th>
+        <th>Phone</th>
+        <th>WhatsApp</th>
+        <th>Email</th>
+        <th>Joined</th>
+        <th>Orders</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in customers %}
+      <tr>
+        <td>
+          <a href="{{ url_for('admin.customer_detail', user_id=row.user.id) }}"><strong>{{ row.user.username }}</strong></a>
+        </td>
+        <td>{{ row.user.phone or "—" }}</td>
+        <td>{{ row.user.whatsapp_number or "—" }}</td>
+        <td>{{ row.display_email or "—" }}</td>
+        <td>{{ row.user.created_at.strftime("%d %b %Y") }}</td>
+        <td>{{ row.order_count }}</td>
+        <td>
+          <span class="badge {{ 'badge--gold' if row.user.is_active else 'badge--muted' }}">
+            {{ "Active" if row.user.is_active else "Deactivated" }}
+          </span>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="admin-empty-state">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c1.2-3.8 4.3-6 7.5-6s6.3 2.2 7.5 6"/></svg>
+  <p>No customers found</p>
+  <p style="font-size: var(--fs-xs);">{{ "Try a different search." if search else "No customer accounts have been created yet." }}</p>
+</div>
+{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends "admin/base.html" %}
+
+{% block admin_content %}
+<h1 class="h-display h-2 mb-lg">Restock Requests ({{ requests|length }})</h1>
+<p style="font-size: var(--fs-xs); color: var(--color-text-muted-on-ivory); margin-top: -0.8rem; margin-bottom: var(--space-md);">
+  No email or SMS is sent automatically &mdash; these are requests to follow up with manually.
+</p>
+
+<div class="flex" style="gap: 0.5rem; flex-wrap: wrap; margin-bottom: var(--space-lg);">
+  <a href="{{ url_for('admin.restock_requests', status='pending') }}" class="badge {{ 'badge--gold' if status_filter == 'pending' else 'badge--outline' }}">Pending</a>
+  <a href="{{ url_for('admin.restock_requests', status='contacted') }}" class="badge {{ 'badge--gold' if status_filter == 'contacted' else 'badge--outline' }}">Contacted</a>
+  <a href="{{ url_for('admin.restock_requests', status='all') }}" class="badge {{ 'badge--gold' if status_filter == 'all' else 'badge--outline' }}">All</a>
+</div>
+
+<div class="card">
+{% if requests %}
+<div style="overflow-x: auto;">
+  <table class="admin-table">
+    <thead>
+      <tr>
+        <th>Product</th>
+        <th>Requester</th>
+        <th>Requested</th>
+        <th>Current Stock</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for req in requests %}
+      <tr>
+        <td>
+          {% if req.product %}
+            <a href="{{ url_for('admin.edit_product', product_id=req.product.id) }}">{{ req.product.name }}</a>
+          {% else %}
+            <span style="color: var(--color-text-muted-on-ivory);">Deleted product</span>
+          {% endif %}
+        </td>
+        <td>{{ req.email }}</td>
+        <td>{{ req.created_at.strftime("%d %b %Y") }}</td>
+        <td>
+          {% if req.product %}
+            {% if req.product.in_stock %}
+              <span class="badge badge--gold">{{ req.product.stock }} in stock</span>
+            {% else %}
+              <span class="badge badge--out-of-stock">Still out of stock</span>
+            {% endif %}
+          {% else %}
+            &mdash;
+          {% endif %}
+        </td>
+        <td>
+          {% if req.notified %}
+            <span class="badge badge--muted">Contacted</span>
+          {% else %}
+            <span class="badge badge--low-stock">Pending</span>
+          {% endif %}
+        </td>
+        <td>
+          <form action="{{ url_for('admin.toggle_restock_contacted', request_id=req.id) }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="return_to" value="{{ status_filter }}">
+            <button type="submit" class="btn btn--outline btn--sm">{{ "Mark Pending" if req.notified else "Mark Contacted" }}</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+  <div class="admin-empty-state">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z"/><path d="M12 7v6l4 2"/></svg>
+    <p>No {{ status_filter if status_filter != 'all' else '' }} restock requests.</p>
+  </div>
+{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="section--tight">
+  <div class="container" style="max-width: 640px;">
+    <div class="flex-between mb-lg" style="flex-wrap: wrap; gap: 1rem;">
+      <div>
+        <h1 class="h-display h-2" style="margin-bottom: 0.2rem;">{{ t("Order") }} #{{ order.id }}</h1>
+        <span style="font-size: var(--fs-xs); color: var(--color-text-muted-on-ivory);">{{ t("Placed") }} {{ order.created_at.strftime("%d %b %Y") }}</span>
+      </div>
+      <span class="badge badge--status-{{ order.status }}">{{ t(order.status|capitalize) }}</span>
+    </div>
+    {% include "partials/account_nav.html" %}
+
+    {% include "partials/status_tracker.html" %}
+
+    <div class="card">
+      <h2 class="h-display h-3">{{ t("Items") }}</h2>
+      {% for item in order.items %}
+        <div class="flex-between" style="font-size: var(--fs-sm); padding-block: 0.4rem; border-bottom: var(--border-hairline);">
+          <span>{{ item.product_name }} &times; {{ item.quantity }} <span style="color: var(--color-text-muted-on-ivory);">({{ currency_symbol }} {{ "{:,.0f}".format(item.unit_price) }} {{ t("each") }})</span></span>
+          <span>{{ currency_symbol }} {{ "{:,.0f}".format(item.subtotal) }}</span>
+        </div>
+      {% endfor %}
+      <div class="flex-between" style="font-size: var(--fs-sm); padding-block: 0.3rem;">
+        <span>{{ t("Subtotal") }}</span>
+        <span>{{ currency_symbol }} {{ "{:,.0f}".format(order.subtotal_amount or order.total_amount) }}</span>
+      </div>
+      {% if order.discount_amount %}
+        <div class="flex-between" style="font-size: var(--fs-sm); padding-block: 0.3rem; color: var(--color-success);">
+          <span>{{ t("Discount") }}{% if order.coupon_code %} ({{ order.coupon_code }}){% endif %}</span>
+          <span>&minus;{{ currency_symbol }} {{ "{:,.0f}".format(order.discount_amount) }}</span>
+        </div>
+      {% endif %}
+      <div class="flex-between" style="font-size: var(--fs-sm); padding-block: 0.3rem;">
+        <span>{{ t("Delivery") }}</span>
+        <span>{{ t("FREE") if not order.delivery_fee else currency_symbol ~ " " ~ "{:,.0f}".format(order.delivery_fee) }}</span>
+      </div>
+      <div class="flex-between" style="padding-top: var(--space-sm); margin-top: var(--space-sm);">
+        <strong>{{ t("Total") }}</strong>
+        <strong>{{ currency_symbol }} {{ "{:,.0f}".format(order.total_amount) }}</strong>
+      </div>
+    </div>
+
+    <div class="card mt-lg">
+      <h2 class="h-display h-3">{{ t("Delivery") }}</h2>
+      <p style="font-size: var(--fs-sm);">
+        {{ order.address }}<br>
+        {{ order.city }}{% if order.postal_code %}, {{ order.postal_code }}{% endif %}<br>
+        {{ t("Phone:") }} {{ order.phone }}
+      </p>
+      <p style="font-size: var(--fs-sm);"><strong>{{ t("Payment:") }}</strong> {{ order.payment_method }}</p>
+    </div>
+
+    <a
+      href="https://wa.me/{{ whatsapp_number }}?text={{ ('Hi NOOZAIB FRAGRANCES, I need help with my order #' ~ order.id ~ '.') | urlencode }}"
+      target="_blank" rel="noopener noreferrer"
+      class="btn btn--whatsapp mt-lg"
+    >
+      {{ t("Need Help With Your Order?") }}
+    </a>
+    <a href="{{ url_for('orders.invoice', order_id=order.id) }}" class="btn btn--outline mt-lg">{{ t("View Invoice") }}</a>
+    <a href="{{ url_for('account.orders') }}" class="btn btn--outline mt-lg">&larr; {{ t("Back to My Orders") }}</a>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "admin/base.html" %}
+
+{% block admin_content %}
+<div class="flex-between mb-lg" style="flex-wrap: wrap; gap: 1rem;">
+  <h1 class="h-display h-2">Coupons ({{ coupons|length }})</h1>
+  <a href="{{ url_for('admin.new_coupon') }}" class="btn btn--primary">+ Add Coupon</a>
+</div>
+
+<div class="card">
+{% if coupons %}
+<div style="overflow-x: auto;">
+  <table class="admin-table">
+    <thead>
+      <tr>
+        <th>Code</th>
+        <th>Discount</th>
+        <th>Applies To</th>
+        <th>Min Order</th>
+        <th>Usage</th>
+        <th>Expires</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for coupon in coupons %}
+      <tr>
+        <td><strong>{{ coupon.code }}</strong></td>
+        <td>
+          {% if coupon.discount_type == "percent" %}{{ coupon.discount_value|int }}%{% else %}Rs. {{ "{:,.0f}".format(coupon.discount_value) }}{% endif %}
+        </td>
+        <td>
+          {% if coupon.is_global %}
+            All Products
+          {% else %}
+            {{ coupon.products|length }} product{{ "s" if coupon.products|length != 1 }}
+          {% endif %}
+        </td>
+        <td>{% if coupon.min_order_amount %}Rs. {{ "{:,.0f}".format(coupon.min_order_amount) }}{% else %}&mdash;{% endif %}</td>
+        <td>{{ coupon.used_count }}{% if coupon.max_uses %} / {{ coupon.max_uses }}{% endif %}</td>
+        <td>{{ coupon.expires_at.strftime("%d %b %Y") if coupon.expires_at else "Never" }}</td>
+        <td>
+          {% if coupon.is_expired %}<span class="badge badge--out-of-stock">Expired</span>
+          {% elif coupon.is_exhausted %}<span class="badge badge--low-stock">Exhausted</span>
+          {% elif coupon.is_active %}<span class="badge badge--gold">Active</span>
+          {% else %}<span class="badge badge--muted">Inactive</span>{% endif %}
+          {% if coupon.is_public %}<span class="badge badge--outline">Public</span>{% endif %}
+        </td>
+        <td>
+          <div class="admin-actions">
+            <a href="{{ url_for('admin.edit_coupon', coupon_id=coupon.id) }}" class="btn btn--outline btn--sm">Edit</a>
+            <form action="{{ url_for('admin.toggle_coupon_active', coupon_id=coupon.id) }}" method="POST">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn--outline btn--sm">{{ "Deactivate" if coupon.is_active else "Activate" }}</button>
+            </form>
+            <form action="{{ url_for('admin.delete_coupon', coupon_id=coupon.id) }}" method="POST"
+                  data-confirm="Delete coupon {{ coupon.code }}?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn--sm" style="background:none; color: var(--color-error);">Delete</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+  <div class="admin-empty-state">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M20 12a4 4 0 0 1-4 4H8a4 4 0 0 1 0-8h8a4 4 0 0 1 4 4Z"/><circle cx="8" cy="12" r="1.5"/></svg>
+    <p>No coupons yet. <a href="{{ url_for('admin.new_coupon') }}">Create your first coupon</a>.</p>
+  </div>
+{% endif %}
+</div>
+{% endblock %}

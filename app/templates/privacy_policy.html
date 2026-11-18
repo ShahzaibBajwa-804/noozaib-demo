@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="section--tight">
+  <div class="container prose">
+    <span class="eyebrow">{{ t("Legal") }}</span>
+    <h1 class="h-display h-2 mb-lg">{{ t("Privacy Policy") }}</h1>
+    <p>{{ t("We collect only the information needed to process your order: your name, phone number, delivery address, city, postal code, and optionally your email.") }}</p>
+    <h2>{{ t("How We Use Your Information") }}</h2>
+    <ul>
+      <li>{{ t("To process and deliver your Cash on Delivery order") }}</li>
+      <li>{{ t("To contact you about your order status") }}</li>
+    </ul>
+    <h2>{{ t("What We Don't Do") }}</h2>
+    <p>{{ t("We do not sell or share your personal information with third parties for marketing purposes.") }}</p>
+  </div>
+</section>
+{% endblock %}

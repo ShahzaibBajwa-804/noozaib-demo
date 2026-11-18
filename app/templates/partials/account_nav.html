@@ -1,0 +1,7 @@
+{# Shared sub-nav for the customer account area (dashboard / orders / wishlist / logout). #}
+<nav class="account-nav" aria-label="Account">
+  <a href="{{ url_for('account.dashboard') }}" class="{{ 'is-active' if request.endpoint == 'account.dashboard' }}">{{ t("Dashboard") }}</a>
+  <a href="{{ url_for('account.orders') }}" class="{{ 'is-active' if request.endpoint in ('account.orders', 'account.order_detail') }}">{{ t("My Orders") }}</a>
+  <a href="{{ url_for('account.wishlist') }}" class="{{ 'is-active' if request.endpoint == 'account.wishlist' }}">{{ t("Wishlist") }}{% if wishlist_count %} ({{ wishlist_count }}){% endif %}</a>
+  <form method="POST" action="{{ url_for('account.logout') }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="link-button">{{ t("Logout") }}</button></form>
+</nav>

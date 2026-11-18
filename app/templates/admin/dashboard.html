@@ -1,0 +1,223 @@
+{% extends "admin/base.html" %}
+
+{% block admin_content %}
+<div class="flex-between mb-lg" style="flex-wrap: wrap; gap: 1rem;">
+  <h1 class="h-display h-2" style="margin: 0;">Dashboard</h1>
+  <div class="admin-range-tabs">
+    {% for key, (label, _) in dashboard_ranges.items() %}
+      <a href="{{ url_for('admin.dashboard', range=key) }}" class="{{ 'is-active' if key == range_key }}">{{ label }}</a>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="admin-revenue-card mb-lg">
+  <div>
+    <span class="eyebrow">Order Value &mdash; {{ dashboard_ranges[range_key][0] }}</span>
+    <div class="h-display h-1" style="margin: 0;">{{ currency_symbol }} {{ "{:,.0f}".format(revenue) }}</div>
+    <p style="font-size: var(--fs-xs); color: var(--color-text-muted-on-ivory); margin: 0.3rem 0 0;">
+      {{ orders_in_range }} order{{ "s" if orders_in_range != 1 }} placed in this period &middot; Cash on Delivery, excludes cancelled orders
+    </p>
+  </div>
+  <div class="admin-revenue-card__aov">
+    <span class="eyebrow">Average Order Value</span>
+    <div class="h-display h-2" style="margin: 0;">{{ currency_symbol }} {{ "{:,.0f}".format(average_order_value) }}</div>
+  </div>
+</div>
+
+<div class="product-grid" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+  <a href="{{ url_for('admin.orders') }}" class="admin-stat-link">
+    <div class="card">
+      <div class="eyebrow">Total Orders</div>
+      <div class="h-display h-2">{{ stats.total_orders }}</div>
+    </div>
+  </a>
+  <a href="{{ url_for('admin.orders', status='pending') }}" class="admin-stat-link">
+    <div class="card">
+      <div class="eyebrow">Pending Orders</div>
+      <div class="h-display h-2">{{ stats.pending_orders }}</div>
+    </div>
+  </a>
+  <a href="{{ url_for('admin.orders', status='confirmed') }}" class="admin-stat-link">
+    <div class="card">
+      <div class="eyebrow">Confirmed</div>
+      <div class="h-display h-2">{{ stats.confirmed_orders }}</div>
+    </div>
+  </a>
+  <a href="{{ url_for('admin.orders', status='processing') }}" class="admin-stat-link">
+    <div class="card">
+      <div class="eyebrow">Processing</div>
+      <div class="h-display h-2">{{ stats.processing_orders }}</div>
+    </div>
+  </a>
+  <a href="{{ url_for('admin.orders', status='shipped') }}" class="admin-stat-link">
+    <div class="card">
+      <div class="eyebrow">Shipped</div>
+      <div class="h-display h-2">{{ stats.shipped_orders }}</div>
+    </div>
+  </a>
+  <a href="{{ url_for('admin.orders', status='delivered') }}" class="admin-stat-link">
+    <div class="card">
+      <div class="eyebrow">Delivered</div>
+      <div class="h-display h-2">{{ stats.delivered_orders }}</div>
+    </div>
+  </a>
+  <a href="{{ url_for('admin.orders', status='cancelled') }}" class="admin-stat-link">
+    <div class="card">
+      <div class="eyebrow">Cancelled</div>
+      <div class="h-display h-2">{{ stats.cancelled_orders }}</div>
+    </div>
+  </a>
+  <a href="{{ url_for('admin.products') }}" class="admin-stat-link">
+    <div class="card">
+      <div class="eyebrow">Total Products</div>
+      <div class="h-display h-2">{{ stats.total_products }}</div>
+    </div>
+  </a>
+  <a href="{{ url_for('admin.products', stock='low_stock') }}" class="admin-stat-link">
+    <div class="card">
+      <div class="eyebrow">Low Stock</div>
+      <div class="h-display h-2">{{ stats.low_stock_products }}</div>
+    </div>
+  </a>
+  <a href="{{ url_for('admin.products', stock='out_of_stock') }}" class="admin-stat-link">
+    <div class="card">
+      <div class="eyebrow">Out of Stock</div>
+      <div class="h-display h-2">{{ stats.out_of_stock_products }}</div>
+    </div>
+  </a>
+  <a href="{{ url_for('admin.customers') }}" class="admin-stat-link">
+    <div class="card">
+      <div class="eyebrow">Customers</div>
+      <div class="h-display h-2">{{ stats.customers }}</div>
+    </div>
+  </a>
+  <a href="{{ url_for('admin.reviews') }}" class="admin-stat-link">
+    <div class="card">
+      <div class="eyebrow">Hidden Reviews</div>
+      <div class="h-display h-2">{{ stats.pending_reviews }}</div>
+    </div>
+  </a>
+  <div class="admin-stat-link">
+    <div class="card">
+      <div class="eyebrow">Restock Requests</div>
+      <div class="h-display h-2">{{ stats.restock_requests }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="flex mt-lg mb-lg" style="gap: 1rem; flex-wrap: wrap;">
+  <a href="{{ url_for('admin.new_product') }}" class="btn btn--primary">+ Add Product</a>
+  <a href="{{ url_for('admin.products') }}" class="btn btn--outline">Manage Products</a>
+  <a href="{{ url_for('admin.orders') }}" class="btn btn--outline">Manage Orders</a>
+  <a href="{{ url_for('admin.categories') }}" class="btn btn--outline">Manage Categories</a>
+  <a href="{{ url_for('admin.admin_users') }}" class="btn btn--outline">Manage Admins</a>
+</div>
+
+{% if orders_in_range %}
+<div class="card mb-lg">
+  <h2 class="h-display h-3 mb-lg">Orders by Status &mdash; {{ dashboard_ranges[range_key][0] }}</h2>
+  <div class="status-chart">
+    {% for status in order_statuses %}
+      {% set count = status_counts.get(status, 0) %}
+      <div class="status-chart__row">
+        <span class="status-chart__label">{{ status|capitalize }}</span>
+        <div class="status-chart__track">
+          <div class="status-chart__bar badge--status-{{ status }}" style="width: {{ ((count / max_status_count * 100) if max_status_count else 0)|round(1) }}%;"></div>
+        </div>
+        <span class="status-chart__count">{{ count }}</span>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="card mb-lg">
+  <div class="flex-between mb-md" style="flex-wrap: wrap; gap: 0.5rem;">
+    <h2 class="h-display h-3" style="margin:0;">Recent Orders</h2>
+    <a href="{{ url_for('admin.orders') }}" class="btn btn--outline btn--sm">View All Orders</a>
+  </div>
+  {% if recent_orders %}
+  <div style="overflow-x: auto;">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>Order #</th>
+          <th>Customer</th>
+          <th>Total</th>
+          <th>Status</th>
+          <th>Date</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for order in recent_orders %}
+        <tr>
+          <td>#{{ order.id }}</td>
+          <td>{{ order.customer_name }}</td>
+          <td>Rs. {{ "{:,.0f}".format(order.total_amount) }}</td>
+          <td><span class="badge badge--status-{{ order.status }}">{{ order.status|capitalize }}</span></td>
+          <td>{{ order.created_at.strftime("%d %b %Y") }}</td>
+          <td>
+            <div class="admin-actions">
+              <a href="{{ url_for('admin.order_detail', order_id=order.id) }}" class="btn btn--outline btn--sm">View</a>
+              <form action="{{ url_for('admin.delete_order', order_id=order.id) }}" method="POST"
+                    data-confirm="Are you sure you want to permanently delete this order?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="next" value="{{ url_for('admin.dashboard') }}">
+                <button type="submit" class="btn btn--sm" style="background:none; color: var(--color-error);">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="admin-empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 6h2l2.4 12.2a2 2 0 0 0 2 1.8h8.2a2 2 0 0 0 2-1.6L21 9H6"/><circle cx="10" cy="21" r="1"/><circle cx="17" cy="21" r="1"/></svg>
+      <p>No orders placed yet.</p>
+    </div>
+  {% endif %}
+</div>
+
+<div class="admin-dashboard-grid">
+  <div class="card">
+    <h2 class="h-display h-3 mb-md">Low Stock</h2>
+    {% if low_stock_products %}
+      <div class="admin-mini-list">
+        {% for product in low_stock_products %}
+          <a href="{{ url_for('admin.edit_product', product_id=product.id) }}">
+            <span>{{ product.name }}</span>
+            <span class="badge badge--low-stock">{{ product.stock }} left</span>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="admin-empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+        <p>Nothing running low.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2 class="h-display h-3 mb-md">Restock Requests</h2>
+    {% if restock_requests %}
+      <div class="admin-mini-list">
+        {% for req in restock_requests %}
+          <a href="{{ url_for('admin.edit_product', product_id=req.product_id) }}">
+            <span>{{ req.product.name if req.product else "Deleted product" }}</span>
+            <span style="font-size: var(--fs-xs); color: var(--color-text-muted-on-ivory);">{{ req.email }}</span>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="admin-empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 2 4 6v6c0 5 3.5 8 8 10 4.5-2 8-5 8-10V6l-8-4Z"/></svg>
+        <p>No pending restock requests.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

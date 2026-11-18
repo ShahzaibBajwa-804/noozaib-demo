@@ -1,0 +1,25 @@
+{# First-visit language chooser. Hidden by default (inert via [hidden]);
+   main.js reveals it only when localStorage has no record of a previous
+   choice, so returning visitors are never interrupted again. Selecting an
+   option posts to main.set_language (which persists the choice server-side
+   in the session) and also flags localStorage so the modal never re-shows
+   on this device even if the session cookie later expires. #}
+<div class="language-modal" data-language-modal hidden>
+  <div class="language-modal__backdrop"></div>
+  <div class="language-modal__panel" role="dialog" aria-modal="true" aria-label="Choose your language">
+    <button type="button" class="language-modal__close" data-language-modal-close aria-label="Close / بند کریں">&times;</button>
+    <p class="language-modal__title">Choose Your Language<span class="language-modal__title-ur" lang="ur" dir="rtl">اپنی زبان منتخب کریں</span></p>
+    <div class="language-modal__options">
+      <form action="{{ url_for('main.set_language', locale='en') }}" method="POST" data-language-modal-form>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ request.path }}">
+        <button type="submit" data-language-modal-choice="en">English</button>
+      </form>
+      <form action="{{ url_for('main.set_language', locale='ur') }}" method="POST" data-language-modal-form>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ request.path }}">
+        <button type="submit" data-language-modal-choice="ur">اردو</button>
+      </form>
+    </div>
+  </div>
+</div>

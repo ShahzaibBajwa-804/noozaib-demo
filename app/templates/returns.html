@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="section--tight">
+  <div class="container prose">
+    <span class="eyebrow">{{ t("Customer Care") }}</span>
+    <h1 class="h-display h-2 mb-lg">{{ t("7-Day Easy Return & Exchange") }}</h1>
+    <p>{{ t("We want you to love every fragrance you order. If something isn't right, tell us within 7 days of delivery and we will help — subject to the conditions below, which exist to keep every bottle safe and genuine for every customer.") }}</p>
+
+    <h2>{{ t("What qualifies") }}</h2>
+    <ul>
+      <li>{{ t("Unused and unopened: the bottle is sealed, unsprayed and in its original box and packaging, with all seals and tags intact.") }}</li>
+      <li>{{ t("Damaged, leaking or wrong item received: we will replace it at no extra cost, including delivery.") }}</li>
+      <li>{{ t("Exchange: an eligible product can be exchanged for another fragrance. If the new item costs more, you pay the difference; if it costs less, we will arrange a credit or refund of the difference.") }}</li>
+    </ul>
+
+    <h2>{{ t("What does not qualify") }}</h2>
+    <ul>
+      <li>{{ t("Opened, sprayed or used fragrances, attars and body sprays — for hygiene and authenticity reasons — unless the product is faulty or damaged on arrival.") }}</li>
+      <li>{{ t("Products damaged by the customer after delivery, or missing their original box, packaging or seal.") }}</li>
+      <li>{{ t("Requests made more than 7 days after delivery, or without an order number or proof of purchase.") }}</li>
+    </ul>
+
+    <h2>{{ t("How to request a return or exchange") }}</h2>
+    <ol>
+      <li>{{ t("Message us on WhatsApp within 7 days of delivery with your order number and your reason.") }}</li>
+      <li>{{ t("For damaged or wrong items, include clear photos (ideally an unboxing video) of the product, packaging and parcel.") }}</li>
+      <li>{{ t("Once we confirm your request is eligible, we will tell you how to send the product back. Keep it unused and fully packed until then.") }}</li>
+      <li>{{ t("After we receive and check the item, we process your exchange, replacement or refund.") }}</li>
+    </ul>
+
+    <h2>{{ t("Delivery charges") }}</h2>
+    <p>{{ t("If the return or exchange is due to our error (wrong, damaged or faulty item), we cover the courier cost. For a change of mind, the return courier cost is paid by the customer, and original delivery charges are not refunded.") }}</p>
+
+    <h2>{{ t("Inspect at delivery") }}</h2>
+    <p>{{ t("Since our products are Cash on Delivery, please inspect your order at the time of delivery where the courier permits.") }}</p>
+    <p><a class="btn btn--outline" href="https://wa.me/{{ whatsapp_number }}?text={{ 'Hi NOOZAIB FRAGRANCES, I would like to request a return or exchange. Order number: ' | urlencode }}" target="_blank" rel="noopener noreferrer">{{ t("Request on WhatsApp") }}</a></p>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="section--tight">
+  <div class="container prose">
+    <span class="eyebrow">{{ t("Get in Touch") }}</span>
+    <h1 class="h-display h-2 mb-lg">{{ t("Contact NOOZAIB FRAGRANCES") }}</h1>
+    <p>{{ t("The fastest way to reach us is WhatsApp — ask about a fragrance, check an order, or get delivery details.") }}</p>
+    <a
+      href="https://wa.me/{{ whatsapp_number }}?text={{ 'Hi NOOZAIB FRAGRANCES, I have a question.' | urlencode }}"
+      target="_blank" rel="noopener noreferrer"
+      class="btn btn--whatsapp mt-lg"
+    >
+      {{ t("Chat on WhatsApp") }}
+    </a>
+  </div>
+</section>
+{% endblock %}

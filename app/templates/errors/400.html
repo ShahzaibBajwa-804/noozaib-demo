@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="section text-center">
+  <div class="container">
+    <span class="eyebrow">400</span>
+    <h1 class="h-display h-2">{{ t("That request couldn't be processed.") }}</h1>
+    <p class="lede" style="margin-inline: auto;">{{ t("Please check what you entered and try again.") }}</p>
+    <a href="{{ url_for('main.home') }}" class="btn btn--primary mt-lg">{{ t("Back to Home") }}</a>
+  </div>
+</section>
+{% endblock %}

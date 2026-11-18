@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="section--tight">
+  <div class="container">
+    <h1 class="h-display h-2 mb-lg">{{ t("My Orders") }}</h1>
+    {% include "partials/account_nav.html" %}
+
+    {% if orders %}
+      <div style="display: flex; flex-direction: column; gap: var(--space-md);">
+        {% for order in orders %}
+          <a href="{{ url_for('account.order_detail', order_id=order.id) }}" class="order-history-row">
+            <div>
+              <strong>{{ t("Order") }} #{{ order.id }}</strong>
+              <div style="font-size: var(--fs-xs); color: var(--color-text-muted-on-ivory);">
+                {{ order.created_at.strftime("%d %b %Y") }} &middot; {{ order.items.count() }} {{ t("items") if order.items.count() != 1 else t("item") }}
+              </div>
+            </div>
+            <span class="badge badge--status-{{ order.status }}">{{ t(order.status|capitalize) }}</span>
+            <strong>{{ currency_symbol }} {{ "{:,.0f}".format(order.total_amount) }}</strong>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <p>{{ t("You haven't placed any orders yet.") }}</p>
+        <a href="{{ url_for('products.shop') }}" class="btn btn--primary mt-lg">{{ t("Start Shopping") }}</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="section--tight">
+  <div class="container prose">
+    <span class="eyebrow">{{ t("Legal") }}</span>
+    <h1 class="h-display h-2 mb-lg">{{ t("Terms & Conditions") }}</h1>
+    <p>{{ t("By placing an order with NOOZAIB FRAGRANCES, you agree to the following:") }}</p>
+    <ul>
+      <li>{{ t("All orders are fulfilled via Cash on Delivery within Pakistan.") }}</li>
+      <li>{{ t("Prices are listed in Pakistani Rupees (PKR) and may change without notice.") }}</li>
+      <li>{{ t("Orders are subject to stock availability at the time of confirmation.") }}</li>
+      <li>{{ t("Please provide accurate contact and address details to avoid delivery delays.") }}</li>
+    </ul>
+    <p>{{ t("For any questions about these terms, reach out to us on WhatsApp.") }}</p>
+  </div>
+</section>
+{% endblock %}

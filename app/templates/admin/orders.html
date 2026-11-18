@@ -1,0 +1,92 @@
+{% extends "admin/base.html" %}
+
+{% block admin_content %}
+<div class="flex-between mb-lg" style="flex-wrap: wrap; gap: 1rem;">
+  <h1 class="h-display h-2">Orders ({{ orders|length }})</h1>
+  <a href="{{ url_for('admin.export_orders_csv', status=status_filter or none) }}" class="btn btn--outline btn--sm">Export CSV</a>
+</div>
+
+<div class="flex" style="gap: 0.5rem; flex-wrap: wrap; margin-bottom: var(--space-md);">
+  <a href="{{ url_for('admin.orders', q=search_term or none, date_from=date_from or none, date_to=date_to or none) }}" class="badge {{ 'badge--gold' if not status_filter else 'badge--outline' }}">All</a>
+  {% for s in statuses %}
+    <a href="{{ url_for('admin.orders', status=s, q=search_term or none, date_from=date_from or none, date_to=date_to or none) }}" class="badge {{ 'badge--gold' if status_filter == s else 'badge--outline' }}">{{ s|capitalize }}</a>
+  {% endfor %}
+</div>
+
+<form class="filter-bar" method="GET" action="{{ url_for('admin.orders') }}" style="border-top:none; padding-top:0;">
+  {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
+  <div class="filter-bar__controls">
+    <input type="text" name="q" class="form-control" placeholder="Customer, phone, email, or order #&hellip;" value="{{ search_term }}">
+    <label class="flex" style="gap: 0.4rem; align-items: center; font-size: var(--fs-sm);">
+      From <input type="date" name="date_from" class="form-control" value="{{ date_from }}">
+    </label>
+    <label class="flex" style="gap: 0.4rem; align-items: center; font-size: var(--fs-sm);">
+      To <input type="date" name="date_to" class="form-control" value="{{ date_to }}">
+    </label>
+    <button type="submit" class="btn btn--outline btn--sm">Apply</button>
+    {% if search_term or date_from or date_to %}
+      <a href="{{ url_for('admin.orders', status=status_filter or none) }}" class="btn btn--sm" style="background:none;">Clear</a>
+    {% endif %}
+  </div>
+</form>
+
+<div class="card">
+{% if orders %}
+<div style="overflow-x: auto;">
+  <table class="admin-table">
+    <thead>
+      <tr>
+        <th>Order #</th>
+        <th>Customer</th>
+        <th>City</th>
+        <th>Items</th>
+        <th>Total</th>
+        <th>Payment</th>
+        <th>Status</th>
+        <th>Date</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for order in orders %}
+      <tr>
+        <td>#{{ order.id }}</td>
+        <td>
+          {{ order.customer_name }}
+          <div style="font-size: var(--fs-xs); color: var(--color-text-muted-on-ivory);">{{ order.phone }}</div>
+        </td>
+        <td>{{ order.city }}</td>
+        <td>{{ order.items.count() }}</td>
+        <td>Rs. {{ "{:,.0f}".format(order.total_amount) }}</td>
+        <td>{{ order.payment_method }}</td>
+        <td><span class="badge badge--status-{{ order.status }}">{{ order.status|capitalize }}</span></td>
+        <td>{{ order.created_at.strftime("%d %b %Y") }}</td>
+        <td>
+          <div class="admin-actions">
+            <a href="{{ url_for('admin.order_detail', order_id=order.id) }}" class="btn btn--outline btn--sm">View</a>
+            <form action="{{ url_for('admin.delete_order', order_id=order.id) }}" method="POST"
+                  data-confirm="Are you sure you want to permanently delete this order?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="next" value="{{ url_for('admin.orders', status=status_filter or none) }}">
+              <button type="submit" class="btn btn--sm" style="background:none; color: var(--color-error);">Delete</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% elif search_term or date_from or date_to %}
+  <div class="admin-empty-state">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <p>No orders match these filters. <a href="{{ url_for('admin.orders', status=status_filter or none) }}">Clear filters</a>.</p>
+  </div>
+{% else %}
+  <div class="admin-empty-state">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 6h2l2.4 12.2a2 2 0 0 0 2 1.8h8.2a2 2 0 0 0 2-1.6L21 9H6"/><circle cx="10" cy="21" r="1"/><circle cx="17" cy="21" r="1"/></svg>
+    <p>No orders {{ "with status '" ~ status_filter ~ "'" if status_filter }} yet.</p>
+  </div>
+{% endif %}
+</div>
+{% endblock %}
